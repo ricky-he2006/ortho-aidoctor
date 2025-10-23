@@ -16,6 +16,8 @@ const XrayUploader = ({ onAnalysisComplete }: XrayUploaderProps) => {
   const { toast } = useToast();
 
   const handleFile = async (file: File) => {
+    console.log('File selected:', file.name, file.type, file.size);
+    
     if (!file.type.startsWith('image/')) {
       toast({
         title: 'Invalid file type',
@@ -26,12 +28,14 @@ const XrayUploader = ({ onAnalysisComplete }: XrayUploaderProps) => {
     }
 
     setIsAnalyzing(true);
+    console.log('Starting analysis...');
 
     try {
       // Convert image to base64
       const reader = new FileReader();
       reader.onload = async (e) => {
         const imageData = e.target?.result as string;
+        console.log('Image loaded, size:', imageData.length, 'bytes');
 
         try {
           toast({
@@ -39,11 +43,17 @@ const XrayUploader = ({ onAnalysisComplete }: XrayUploaderProps) => {
             description: 'AI is analyzing the image...',
           });
 
+          console.log('Calling edge function...');
           const { data, error } = await supabase.functions.invoke('analyze-xray', {
             body: { imageData },
           });
 
-          if (error) throw error;
+          console.log('Edge function response:', { data, error });
+
+          if (error) {
+            console.error('Edge function error:', error);
+            throw error;
+          }
 
           toast({
             title: 'Analysis complete',
@@ -55,7 +65,7 @@ const XrayUploader = ({ onAnalysisComplete }: XrayUploaderProps) => {
           console.error('Analysis error:', error);
           toast({
             title: 'Analysis failed',
-            description: error instanceof Error ? error.message : 'Unknown error',
+            description: error instanceof Error ? error.message : 'Unknown error occurred',
             variant: 'destructive',
           });
         } finally {
@@ -63,6 +73,17 @@ const XrayUploader = ({ onAnalysisComplete }: XrayUploaderProps) => {
         }
       };
 
+      reader.onerror = () => {
+        console.error('FileReader error');
+        toast({
+          title: 'Error reading file',
+          description: 'Could not read the image file',
+          variant: 'destructive',
+        });
+        setIsAnalyzing(false);
+      };
+
+      console.log('Reading file as data URL...');
       reader.readAsDataURL(file);
     } catch (error) {
       console.error('File reading error:', error);
