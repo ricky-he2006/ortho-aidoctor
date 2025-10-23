@@ -5,12 +5,14 @@ import { Upload, Loader2, Image as ImageIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import type { AnalysisResult } from '@/pages/Index';
+import type { PatientInfo } from './PatientInfoForm';
 
 interface XrayUploaderProps {
+  patientInfo: PatientInfo | null;
   onAnalysisComplete: (result: AnalysisResult, imageData: string) => void;
 }
 
-const XrayUploader = ({ onAnalysisComplete }: XrayUploaderProps) => {
+const XrayUploader = ({ patientInfo, onAnalysisComplete }: XrayUploaderProps) => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const { toast } = useToast();
@@ -45,7 +47,7 @@ const XrayUploader = ({ onAnalysisComplete }: XrayUploaderProps) => {
 
           console.log('Calling edge function...');
           const { data, error } = await supabase.functions.invoke('analyze-xray', {
-            body: { imageData },
+            body: { imageData, patientInfo },
           });
 
           console.log('Edge function response:', { data, error });

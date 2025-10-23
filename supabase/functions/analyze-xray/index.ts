@@ -12,14 +12,27 @@ serve(async (req) => {
   }
 
   try {
-    const { imageData } = await req.json();
+    const { imageData, patientInfo } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
 
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    console.log('Starting X-ray analysis...');
+    console.log('Starting X-ray analysis...', patientInfo ? 'with patient info' : 'without patient info');
+
+    // Build patient context for AI
+    const patientContext = patientInfo ? `
+
+PATIENT INFORMATION:
+- Name: ${patientInfo.name}
+- Age: ${patientInfo.age} years old
+- Gender: ${patientInfo.gender}
+- Current Symptoms: ${patientInfo.symptoms || 'Not provided'}
+- Medical History: ${patientInfo.medicalHistory || 'Not provided'}
+- Current Medications: ${patientInfo.currentMedications || 'Not provided'}
+
+Please provide a personalized treatment plan considering this patient's specific situation.` : '';
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -37,6 +50,7 @@ serve(async (req) => {
 2. Detect any pathologies or abnormalities
 3. Assess severity and urgency
 4. Provide differential diagnoses
+5. ${patientInfo ? 'Generate a personalized treatment plan based on patient information' : 'Provide general treatment recommendations'}
 
 Return a structured JSON response with this exact format:
 {
@@ -54,7 +68,15 @@ Return a structured JSON response with this exact format:
   ],
   "differentials": ["string array of 3-5 differential diagnoses"],
   "urgency": "critical|moderate|low",
-  "auroc": number (0-1, estimated model accuracy)
+  "auroc": number (0-1, estimated model accuracy),
+  "treatment_plan": {
+    "immediate_actions": ["string array of immediate steps"],
+    "recommended_tests": ["string array of additional tests"],
+    "medication_suggestions": ["string array of medication recommendations"],
+    "lifestyle_recommendations": ["string array of lifestyle changes"],
+    "follow_up": "string describing follow-up schedule",
+    "specialist_referral": "string describing if specialist referral needed"
+  }
 }
 
 Important:
@@ -62,7 +84,9 @@ Important:
 - Consider all visible abnormalities
 - Provide confidence scores
 - Include anatomical locations
-- Use proper medical terminology`
+- Use proper medical terminology
+- For treatment plans, provide specific actionable recommendations
+- Consider patient age, symptoms, and medical history if provided${patientContext}`
           },
           {
             role: 'user',
@@ -120,9 +144,21 @@ Important:
                     items: { type: 'string' }
                   },
                   urgency: { type: 'string', enum: ['critical', 'moderate', 'low'] },
-                  auroc: { type: 'number' }
+                  auroc: { type: 'number' },
+                  treatment_plan: {
+                    type: 'object',
+                    properties: {
+                      immediate_actions: { type: 'array', items: { type: 'string' } },
+                      recommended_tests: { type: 'array', items: { type: 'string' } },
+                      medication_suggestions: { type: 'array', items: { type: 'string' } },
+                      lifestyle_recommendations: { type: 'array', items: { type: 'string' } },
+                      follow_up: { type: 'string' },
+                      specialist_referral: { type: 'string' }
+                    },
+                    required: ['immediate_actions', 'recommended_tests', 'medication_suggestions', 'lifestyle_recommendations', 'follow_up', 'specialist_referral']
+                  }
                 },
-                required: ['body_region', 'region_confidence', 'model_version', 'findings', 'differentials', 'urgency', 'auroc']
+                required: ['body_region', 'region_confidence', 'model_version', 'findings', 'differentials', 'urgency', 'auroc', 'treatment_plan']
               }
             }
           }

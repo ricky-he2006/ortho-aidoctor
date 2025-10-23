@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import XrayUploader from '@/components/XrayUploader';
 import AnalysisResults from '@/components/AnalysisResults';
+import PatientInfoForm, { PatientInfo } from '@/components/PatientInfoForm';
 import { Activity } from 'lucide-react';
 
 export interface Finding {
@@ -9,6 +10,15 @@ export interface Finding {
   severity: 'critical' | 'moderate' | 'mild' | 'none';
   region: { x: number; y: number; w: number; h: number };
   description: string;
+}
+
+export interface TreatmentPlan {
+  immediate_actions: string[];
+  recommended_tests: string[];
+  medication_suggestions: string[];
+  lifestyle_recommendations: string[];
+  follow_up: string;
+  specialist_referral: string;
 }
 
 export interface AnalysisResult {
@@ -20,11 +30,24 @@ export interface AnalysisResult {
   differentials: string[];
   urgency: 'critical' | 'moderate' | 'low';
   auroc: number;
+  treatment_plan?: TreatmentPlan;
 }
 
 const Index = () => {
+  const [step, setStep] = useState<'info' | 'upload' | 'results'>('info');
+  const [patientInfo, setPatientInfo] = useState<PatientInfo | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+
+  const handlePatientInfoSubmit = (info: PatientInfo) => {
+    setPatientInfo(info);
+    setStep('upload');
+  };
+
+  const handleSkipPatientInfo = () => {
+    setPatientInfo(null);
+    setStep('upload');
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary">
@@ -50,18 +73,36 @@ const Index = () => {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
-          <XrayUploader
-            onAnalysisComplete={(result, image) => {
-              setAnalysisResult(result);
-              setSelectedImage(image);
-            }}
-          />
+          {step === 'info' && (
+            <PatientInfoForm
+              onSubmit={handlePatientInfoSubmit}
+              onSkip={handleSkipPatientInfo}
+            />
+          )}
 
-          {analysisResult && selectedImage && (
-            <div className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+          {step === 'upload' && (
+            <XrayUploader
+              patientInfo={patientInfo}
+              onAnalysisComplete={(result, image) => {
+                setAnalysisResult(result);
+                setSelectedImage(image);
+                setStep('results');
+              }}
+            />
+          )}
+
+          {step === 'results' && analysisResult && selectedImage && (
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
               <AnalysisResults
                 result={analysisResult}
                 imageUrl={selectedImage}
+                patientInfo={patientInfo}
+                onStartOver={() => {
+                  setStep('info');
+                  setAnalysisResult(null);
+                  setSelectedImage(null);
+                  setPatientInfo(null);
+                }}
               />
             </div>
           )}

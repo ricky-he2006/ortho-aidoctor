@@ -1,14 +1,18 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, Activity, Target, TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { AlertCircle, Activity, Target, TrendingUp, Pill, Stethoscope, Heart, RotateCcw } from 'lucide-react';
 import type { AnalysisResult } from '@/pages/Index';
+import type { PatientInfo } from './PatientInfoForm';
 
 interface AnalysisResultsProps {
   result: AnalysisResult;
   imageUrl: string;
+  patientInfo: PatientInfo | null;
+  onStartOver: () => void;
 }
 
-const AnalysisResults = ({ result, imageUrl }: AnalysisResultsProps) => {
+const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: AnalysisResultsProps) => {
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
       case 'critical':
@@ -148,15 +152,124 @@ const AnalysisResults = ({ result, imageUrl }: AnalysisResultsProps) => {
         </div>
       </Card>
 
+      {/* Treatment Plan */}
+      {result.treatment_plan && (
+        <Card className="p-6 bg-card/80 backdrop-blur-sm">
+          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <Stethoscope className="w-5 h-5 text-primary" />
+            Recommended Treatment Plan
+            {patientInfo && (
+              <Badge variant="outline" className="ml-2">
+                Personalized for {patientInfo.name}
+              </Badge>
+            )}
+          </h3>
+
+          <div className="space-y-6">
+            {/* Immediate Actions */}
+            {result.treatment_plan.immediate_actions.length > 0 && (
+              <div>
+                <h4 className="font-semibold text-medical-red mb-3 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4" />
+                  Immediate Actions Required
+                </h4>
+                <ul className="space-y-2">
+                  {result.treatment_plan.immediate_actions.map((action, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-sm">
+                      <span className="text-medical-red mt-1">•</span>
+                      <span>{action}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Recommended Tests */}
+            {result.treatment_plan.recommended_tests.length > 0 && (
+              <div>
+                <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Activity className="w-4 h-4" />
+                  Additional Tests Recommended
+                </h4>
+                <ul className="space-y-2">
+                  {result.treatment_plan.recommended_tests.map((test, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-sm">
+                      <span className="text-primary mt-1">•</span>
+                      <span>{test}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Medication Suggestions */}
+            {result.treatment_plan.medication_suggestions.length > 0 && (
+              <div>
+                <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Pill className="w-4 h-4" />
+                  Medication Considerations
+                </h4>
+                <ul className="space-y-2">
+                  {result.treatment_plan.medication_suggestions.map((med, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-sm">
+                      <span className="text-primary mt-1">•</span>
+                      <span>{med}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Lifestyle Recommendations */}
+            {result.treatment_plan.lifestyle_recommendations.length > 0 && (
+              <div>
+                <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <Heart className="w-4 h-4" />
+                  Lifestyle Recommendations
+                </h4>
+                <ul className="space-y-2">
+                  {result.treatment_plan.lifestyle_recommendations.map((rec, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-sm">
+                      <span className="text-medical-green mt-1">•</span>
+                      <span>{rec}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Follow-up */}
+            <div className="pt-4 border-t border-border">
+              <h4 className="font-semibold text-foreground mb-2">Follow-up Schedule</h4>
+              <p className="text-sm text-muted-foreground">{result.treatment_plan.follow_up}</p>
+            </div>
+
+            {/* Specialist Referral */}
+            <div className="pt-2">
+              <h4 className="font-semibold text-foreground mb-2">Specialist Consultation</h4>
+              <p className="text-sm text-muted-foreground">{result.treatment_plan.specialist_referral}</p>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Actions */}
+      <div className="flex justify-center">
+        <Button onClick={onStartOver} variant="outline" size="lg" className="gap-2">
+          <RotateCcw className="w-4 h-4" />
+          Analyze Another X-ray
+        </Button>
+      </div>
+
       {/* Disclaimer */}
       <Card className="p-4 bg-warning/10 border-warning/20">
         <p className="text-sm text-foreground flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-warning" />
           <span>
-            <strong>Medical Disclaimer:</strong> This AI analysis is for
-            educational and research purposes only. It should not be used as a
+            <strong>Medical Disclaimer:</strong> This AI analysis and treatment recommendations are for
+            educational and research purposes only. They should not be used as a
             substitute for professional medical advice, diagnosis, or treatment.
-            Always consult with qualified healthcare professionals.
+            Always consult with qualified healthcare professionals before making any medical decisions.
           </span>
         </p>
       </Card>
