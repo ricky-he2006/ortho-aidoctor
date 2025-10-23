@@ -50,19 +50,19 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary">
+    <div className="min-h-screen bg-gradient-to-br from-background via-secondary to-background">
       {/* Header */}
-      <header className="border-b border-border/40 bg-card/50 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Activity className="w-8 h-8 text-primary" />
+      <header className="border-b border-border/40 glass-effect sticky top-0 z-50 shadow-md">
+        <div className="container mx-auto px-4 py-5">
+          <div className="flex items-center gap-4">
+            <div className="p-3 gradient-primary rounded-xl shadow-lg animate-glow">
+              <Activity className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
                 AI X-Ray Analyzer
               </h1>
-              <p className="text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Advanced medical imaging analysis powered by AI
               </p>
             </div>
@@ -110,13 +110,16 @@ const Index = () => {
       </main>
 
       {/* Footer */}
-      <footer className="mt-20 border-t border-border/40 bg-card/30 backdrop-blur-sm py-6">
-        <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>
-            Powered by Lovable AI - For research and educational purposes only
-          </p>
-          <p className="mt-1 text-xs">
-            This is not a substitute for professional medical advice
+      <footer className="mt-20 border-t border-border/40 glass-effect py-8">
+        <div className="container mx-auto px-4 text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+            <p className="text-sm font-medium text-foreground">
+              Powered by Lovable AI
+            </p>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            For research and educational purposes only • Not a substitute for professional medical advice
           </p>
         </div>
       </footer>

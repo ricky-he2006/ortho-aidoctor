@@ -126,7 +126,9 @@ const XrayUploader = ({ patientInfo, onAnalysisComplete }: XrayUploaderProps) =>
   };
 
   return (
-    <Card className="p-8 border-2 border-dashed border-border bg-card/50 backdrop-blur-sm">
+    <Card className={`p-10 border-2 border-dashed glass-effect shadow-xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 duration-700 ${
+      dragActive ? 'border-primary shadow-2xl scale-105' : 'border-border/50'
+    }`}>
       <form
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
@@ -145,40 +147,46 @@ const XrayUploader = ({ patientInfo, onAnalysisComplete }: XrayUploaderProps) =>
 
         <label
           htmlFor="xray-upload"
-          className={`flex flex-col items-center justify-center cursor-pointer transition-all duration-300 ${
-            dragActive ? 'scale-105' : ''
-          }`}
+          className="flex flex-col items-center justify-center cursor-pointer"
         >
-          <div className="p-6 rounded-full bg-primary/10 mb-4 transition-all duration-300">
+          <div className={`p-8 rounded-2xl mb-6 transition-all duration-500 ${
+            isAnalyzing 
+              ? 'gradient-primary shadow-lg animate-glow' 
+              : 'bg-gradient-to-br from-primary/10 to-accent/10 hover:from-primary/20 hover:to-accent/20'
+          }`}>
             {isAnalyzing ? (
-              <Loader2 className="w-16 h-16 text-primary animate-spin" />
+              <Loader2 className="w-20 h-20 text-white animate-spin" />
             ) : (
-              <ImageIcon className="w-16 h-16 text-primary" />
+              <ImageIcon className="w-20 h-20 text-primary" />
             )}
           </div>
 
-          <h3 className="text-2xl font-semibold text-foreground mb-2">
+          <h3 className="text-3xl font-bold text-foreground mb-3">
             {isAnalyzing ? 'Analyzing X-ray...' : 'Upload X-ray Image'}
           </h3>
 
-          <p className="text-muted-foreground text-center mb-6 max-w-md">
+          <p className="text-muted-foreground text-center mb-8 max-w-lg text-lg">
             {isAnalyzing
               ? 'AI is examining the image and detecting abnormalities'
               : 'Drag and drop or click to upload an X-ray image for AI analysis'}
           </p>
 
           {!isAnalyzing && (
-            <Button type="button" size="lg" className="gap-2">
-              <Upload className="w-5 h-5" />
+            <Button type="button" size="lg" className="gap-2 gradient-primary border-0 shadow-lg hover:shadow-xl transition-all px-8 py-6 text-lg">
+              <Upload className="w-6 h-6" />
               Select Image
             </Button>
           )}
 
           {isAnalyzing && (
-            <div className="w-full max-w-md mt-4">
-              <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                <div className="h-full bg-primary animate-pulse w-3/4 transition-all duration-1000" />
+            <div className="w-full max-w-md mt-6">
+              <div className="h-3 bg-secondary rounded-full overflow-hidden shadow-inner">
+                <div className="h-full gradient-primary animate-pulse transition-all duration-1000" 
+                     style={{ width: '75%' }} />
               </div>
+              <p className="text-sm text-muted-foreground text-center mt-3">
+                Processing... Please wait
+              </p>
             </div>
           )}
         </label>

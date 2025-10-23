@@ -58,6 +58,7 @@ export default {
         medical: {
           blue: "hsl(var(--medical-blue))",
           teal: "hsl(var(--medical-teal))",
+          cyan: "hsl(var(--medical-cyan))",
           green: "hsl(var(--medical-green))",
           red: "hsl(var(--medical-red))",
           orange: "hsl(var(--medical-orange))",

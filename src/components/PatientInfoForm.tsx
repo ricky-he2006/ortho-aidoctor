@@ -36,14 +36,14 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
   };
 
   return (
-    <Card className="p-6 bg-card/80 backdrop-blur-sm">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-primary/10 rounded-lg">
-          <User className="w-6 h-6 text-primary" />
+    <Card className="p-8 glass-effect border-2 border-primary/20 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex items-center gap-4 mb-8">
+        <div className="p-3 gradient-primary rounded-xl shadow-md">
+          <User className="w-7 h-7 text-white" />
         </div>
         <div>
           <h2 className="text-2xl font-bold text-foreground">Patient Information</h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground mt-1">
             Provide details for personalized treatment recommendations
           </p>
         </div>
@@ -144,11 +144,11 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
           />
         </div>
 
-        <div className="flex gap-3 pt-4">
-          <Button type="submit" className="flex-1">
+        <div className="flex gap-3 pt-6">
+          <Button type="submit" className="flex-1 gradient-primary border-0 shadow-lg hover:shadow-xl transition-all">
             Continue to Analysis
           </Button>
-          <Button type="button" variant="outline" onClick={onSkip}>
+          <Button type="button" variant="outline" onClick={onSkip} className="border-2">
             Skip (Analysis Only)
           </Button>
         </div>

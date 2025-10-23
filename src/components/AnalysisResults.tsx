@@ -42,47 +42,53 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
       {/* Header Card */}
-      <Card className="p-6 bg-card/80 backdrop-blur-sm border-2">
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <Activity className="w-6 h-6 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
+      <Card className="p-8 glass-effect border-2 border-primary/20 shadow-xl">
+        <div className="flex items-start justify-between flex-wrap gap-6">
+          <div className="flex-1">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="p-3 gradient-primary rounded-xl shadow-md">
+                <Activity className="w-7 h-7 text-white" />
+              </div>
+              <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
                 Analysis Complete
               </h2>
             </div>
-            <div className="flex flex-wrap items-center gap-3 mt-3">
-              <Badge variant="outline" className="text-sm px-3 py-1">
+            <div className="flex flex-wrap items-center gap-3 mt-4">
+              <Badge variant="outline" className="text-base px-4 py-2 border-2 border-primary/30 bg-primary/5">
                 {result.body_region}
               </Badge>
-              <Badge className={getUrgencyColor(result.urgency)}>
+              <Badge className={`${getUrgencyColor(result.urgency)} text-base px-4 py-2 shadow-md`}>
                 {result.urgency.toUpperCase()} Priority
               </Badge>
-              <span className="text-sm text-muted-foreground">
-                Confidence: {(result.region_confidence * 100).toFixed(1)}%
-              </span>
+              <div className="px-4 py-2 rounded-lg bg-muted/50">
+                <span className="text-sm font-medium text-foreground">
+                  Confidence: {(result.region_confidence * 100).toFixed(1)}%
+                </span>
+              </div>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground">Model</p>
-            <p className="font-semibold text-foreground">{result.model_version}</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              AUROC: {(result.auroc * 100).toFixed(1)}%
+          <div className="text-right bg-muted/30 p-4 rounded-xl">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Model</p>
+            <p className="font-bold text-lg text-foreground mt-1">{result.model_version}</p>
+            <p className="text-sm text-muted-foreground mt-2">
+              Accuracy: {(result.auroc * 100).toFixed(1)}%
             </p>
           </div>
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* X-ray Image */}
-        <Card className="p-6 bg-card/80 backdrop-blur-sm">
-          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <Target className="w-5 h-5 text-primary" />
+        <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <h3 className="text-xl font-bold mb-5 flex items-center gap-3">
+            <div className="p-2 gradient-primary rounded-lg">
+              <Target className="w-5 h-5 text-white" />
+            </div>
             X-ray Image
           </h3>
-          <div className="relative rounded-lg overflow-hidden bg-black/5">
+          <div className="relative rounded-xl overflow-hidden bg-black/5 shadow-md border-2 border-border/30">
             <img
               src={imageUrl}
               alt="X-ray"
@@ -92,41 +98,47 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
         </Card>
 
         {/* Findings */}
-        <Card className="p-6 bg-card/80 backdrop-blur-sm">
-          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 text-primary" />
+        <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg">
+          <h3 className="text-xl font-bold mb-5 flex items-center gap-3">
+            <div className="p-2 gradient-primary rounded-lg">
+              <AlertCircle className="w-5 h-5 text-white" />
+            </div>
             Clinical Findings ({result.findings.length})
           </h3>
-          <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
+          <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
             {result.findings.map((finding, index) => (
               <div
                 key={index}
-                className="p-4 rounded-lg border border-border bg-background/50"
+                className="p-5 rounded-xl border-2 border-border/50 bg-gradient-to-br from-background to-muted/20 hover:shadow-lg transition-all duration-300"
               >
-                <div className="flex items-start justify-between mb-2">
-                  <h4 className="font-semibold text-foreground">{finding.name}</h4>
+                <div className="flex items-start justify-between mb-3">
+                  <h4 className="font-bold text-foreground text-lg">{finding.name}</h4>
                   <Badge
                     variant="outline"
-                    className={getSeverityColor(finding.severity)}
+                    className={`${getSeverityColor(finding.severity)} px-3 py-1 font-semibold border-2`}
                   >
                     {finding.severity}
                   </Badge>
                 </div>
-                <p className="text-sm text-muted-foreground mb-2">
+                <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
                   {finding.description}
                 </p>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span>Confidence: {(finding.confidence * 100).toFixed(1)}%</span>
-                  <span>
-                    Region: {(finding.region.x * 100).toFixed(0)}%,{' '}
-                    {(finding.region.y * 100).toFixed(0)}%
+                <div className="flex items-center gap-4 text-xs font-medium">
+                  <span className="px-3 py-1 rounded-full bg-primary/10 text-primary">
+                    Confidence: {(finding.confidence * 100).toFixed(1)}%
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-muted">
+                    Region: {(finding.region.x * 100).toFixed(0)}%, {(finding.region.y * 100).toFixed(0)}%
                   </span>
                 </div>
               </div>
             ))}
             {result.findings.length === 0 && (
-              <div className="text-center py-8 text-muted-foreground">
-                <p>No significant abnormalities detected</p>
+              <div className="text-center py-12 text-muted-foreground">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
+                  <Activity className="w-8 h-8 text-success" />
+                </div>
+                <p className="text-lg font-medium">No significant abnormalities detected</p>
               </div>
             )}
           </div>
@@ -134,19 +146,25 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
       </div>
 
       {/* Differential Diagnoses */}
-      <Card className="p-6 bg-card/80 backdrop-blur-sm">
-        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-primary" />
+      <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg">
+        <h3 className="text-xl font-bold mb-5 flex items-center gap-3">
+          <div className="p-2 gradient-primary rounded-lg">
+            <TrendingUp className="w-5 h-5 text-white" />
+          </div>
           Differential Diagnoses
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {result.differentials.map((differential, index) => (
             <div
               key={index}
-              className="p-3 rounded-lg border border-border bg-background/50 text-sm"
+              className="p-4 rounded-xl border-2 border-border/50 bg-gradient-to-br from-background to-muted/20 hover:shadow-md transition-all duration-300"
             >
-              <span className="font-medium text-primary mr-2">{index + 1}.</span>
-              {differential}
+              <div className="flex items-start gap-2">
+                <span className="flex-shrink-0 w-6 h-6 rounded-full gradient-primary flex items-center justify-center text-white text-xs font-bold">
+                  {index + 1}
+                </span>
+                <span className="text-sm font-medium leading-relaxed">{differential}</span>
+              </div>
             </div>
           ))}
         </div>
@@ -154,16 +172,20 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
 
       {/* Treatment Plan */}
       {result.treatment_plan && (
-        <Card className="p-6 bg-card/80 backdrop-blur-sm">
-          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <Stethoscope className="w-5 h-5 text-primary" />
-            Recommended Treatment Plan
+        <Card className="p-8 glass-effect border-2 border-primary/30 shadow-xl">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-2xl font-bold flex items-center gap-3">
+              <div className="p-3 gradient-primary rounded-xl shadow-md">
+                <Stethoscope className="w-6 h-6 text-white" />
+              </div>
+              Recommended Treatment Plan
+            </h3>
             {patientInfo && (
-              <Badge variant="outline" className="ml-2">
+              <Badge variant="outline" className="px-4 py-2 text-sm border-2 border-primary/40 bg-primary/10">
                 Personalized for {patientInfo.name}
               </Badge>
             )}
-          </h3>
+          </div>
 
           <div className="space-y-6">
             {/* Immediate Actions */}
@@ -254,24 +276,33 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
       )}
 
       {/* Actions */}
-      <div className="flex justify-center">
-        <Button onClick={onStartOver} variant="outline" size="lg" className="gap-2">
-          <RotateCcw className="w-4 h-4" />
+      <div className="flex justify-center pt-4">
+        <Button 
+          onClick={onStartOver} 
+          variant="outline" 
+          size="lg" 
+          className="gap-3 px-8 py-6 text-lg border-2 hover:border-primary hover:bg-primary/5 transition-all"
+        >
+          <RotateCcw className="w-5 h-5" />
           Analyze Another X-ray
         </Button>
       </div>
 
       {/* Disclaimer */}
-      <Card className="p-4 bg-warning/10 border-warning/20">
-        <p className="text-sm text-foreground flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-warning" />
-          <span>
-            <strong>Medical Disclaimer:</strong> This AI analysis and treatment recommendations are for
-            educational and research purposes only. They should not be used as a
-            substitute for professional medical advice, diagnosis, or treatment.
-            Always consult with qualified healthcare professionals before making any medical decisions.
-          </span>
-        </p>
+      <Card className="p-6 bg-gradient-to-r from-warning/10 to-warning/5 border-2 border-warning/30 shadow-lg">
+        <div className="flex items-start gap-3">
+          <div className="p-2 bg-warning/20 rounded-lg mt-0.5">
+            <AlertCircle className="w-5 h-5 text-warning" />
+          </div>
+          <div>
+            <p className="font-bold text-foreground mb-2">Medical Disclaimer</p>
+            <p className="text-sm text-foreground/80 leading-relaxed">
+              This AI analysis and treatment recommendations are for educational and research purposes only. 
+              They should not be used as a substitute for professional medical advice, diagnosis, or treatment. 
+              Always consult with qualified healthcare professionals before making any medical decisions.
+            </p>
+          </div>
+        </div>
       </Card>
     </div>
   );
