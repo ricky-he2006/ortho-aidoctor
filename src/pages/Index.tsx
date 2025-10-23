@@ -72,7 +72,7 @@ const Index = () => {
       <footer className="mt-20 border-t border-border/40 bg-card/30 backdrop-blur-sm py-6">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>
-            Powered by Lovable AI • For research and educational purposes only
+            Powered by Lovable AI - For research and educational purposes only
           </p>
           <p className="mt-1 text-xs">
             This is not a substitute for professional medical advice
