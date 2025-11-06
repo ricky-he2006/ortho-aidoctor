@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { User, Calendar, Activity, FileText } from 'lucide-react';
+import { User, Calendar, Activity, FileText, Upload, Loader2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 export interface PatientInfo {
   name: string;
@@ -21,6 +23,9 @@ interface PatientInfoFormProps {
 }
 
 const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [formData, setFormData] = useState<PatientInfo>({
     name: '',
     age: '',
@@ -35,6 +40,67 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
     onSubmit(formData);
   };
 
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || file.type !== 'application/pdf') {
+      toast({
+        title: "Invalid file",
+        description: "Please upload a PDF document",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const text = event.target?.result as string;
+          
+          const { data, error } = await supabase.functions.invoke('extract-patient-info', {
+            body: { text }
+          });
+
+          if (error) throw error;
+
+          if (data?.patientInfo) {
+            setFormData({
+              name: data.patientInfo.name || '',
+              age: data.patientInfo.age?.toString() || '',
+              gender: data.patientInfo.gender || '',
+              symptoms: data.patientInfo.symptoms || '',
+              medicalHistory: data.patientInfo.medicalHistory || '',
+              currentMedications: data.patientInfo.currentMedications || '',
+            });
+            toast({
+              title: "Document processed",
+              description: "Patient information extracted successfully. Please review and edit as needed.",
+            });
+          }
+        } catch (error) {
+          console.error('Error processing PDF:', error);
+          toast({
+            title: "Processing failed",
+            description: "Could not extract patient information from PDF",
+            variant: "destructive",
+          });
+        } finally {
+          setIsProcessing(false);
+        }
+      };
+      reader.readAsText(file);
+    } catch (error) {
+      console.error('Error reading file:', error);
+      toast({
+        title: "Error",
+        description: "Failed to read PDF file",
+        variant: "destructive",
+      });
+      setIsProcessing(false);
+    }
+  };
+
   return (
     <Card className="p-8 glass-effect border-2 border-primary/20 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex items-center gap-4 mb-8">
@@ -46,6 +112,51 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
           <p className="text-sm text-muted-foreground mt-1">
             Provide details for personalized treatment recommendations
           </p>
+        </div>
+      </div>
+
+      {/* PDF Upload Option */}
+      <div className="mb-6 p-4 border-2 border-dashed border-primary/30 rounded-lg bg-primary/5 hover:border-primary/50 transition-colors">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf"
+          onChange={handlePdfUpload}
+          className="hidden"
+          disabled={isProcessing}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isProcessing}
+          className="w-full border-2"
+        >
+          {isProcessing ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Processing PDF...
+            </>
+          ) : (
+            <>
+              <Upload className="mr-2 h-4 w-4" />
+              Upload PDF to Auto-Fill
+            </>
+          )}
+        </Button>
+        <p className="text-xs text-muted-foreground text-center mt-2">
+          Upload a medical document PDF to automatically extract patient information
+        </p>
+      </div>
+
+      <div className="relative mb-6">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-background px-2 text-muted-foreground">
+            Or enter manually
+          </span>
         </div>
       </div>
 
