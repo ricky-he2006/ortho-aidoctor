@@ -19,7 +19,7 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    console.log('Starting X-ray analysis...', patientInfo ? 'with patient info' : 'without patient info');
+    console.log('Starting multi-model X-ray analysis...', patientInfo ? 'with patient info' : 'without patient info');
 
     // Build patient context for AI
     const patientContext = patientInfo ? `
@@ -34,18 +34,7 @@ PATIENT INFORMATION:
 
 Please provide a personalized treatment plan considering this patient's specific situation.` : '';
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-pro',
-        messages: [
-          {
-            role: 'system',
-            content: `You are an expert radiologist AI assistant analyzing X-ray images. Your task is to:
+    const systemPrompt = `You are an expert radiologist AI assistant analyzing X-ray images. Your task is to:
 1. Identify the body region shown in the X-ray
 2. Detect any pathologies or abnormalities
 3. Assess severity and urgency
@@ -56,7 +45,7 @@ Return a structured JSON response with this exact format:
 {
   "body_region": "string (e.g., 'Chest', 'Hand', 'Spine')",
   "region_confidence": number (0-1),
-  "model_version": "Gemini-2.5-Pro-Medical-v1.0",
+  "model_version": "string",
   "findings": [
     {
       "name": "string (pathology name)",
@@ -86,125 +75,237 @@ Important:
 - Include anatomical locations
 - Use proper medical terminology
 - For treatment plans, provide specific actionable recommendations
-- Consider patient age, symptoms, and medical history if provided${patientContext}`
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'Please analyze this X-ray image and provide a comprehensive medical assessment.'
-              },
-              {
-                type: 'image_url',
-                image_url: {
-                  url: imageData
-                }
-              }
-            ]
-          }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'xray_analysis',
-              description: 'Complete X-ray analysis with findings',
-              parameters: {
-                type: 'object',
-                properties: {
-                  body_region: { type: 'string' },
-                  region_confidence: { type: 'number' },
-                  model_version: { type: 'string' },
-                  findings: {
-                    type: 'array',
-                    items: {
+- Consider patient age, symptoms, and medical history if provided${patientContext}`;
+
+    const tools = [
+      {
+        type: 'function',
+        function: {
+          name: 'xray_analysis',
+          description: 'Complete X-ray analysis with findings',
+          parameters: {
+            type: 'object',
+            properties: {
+              body_region: { type: 'string' },
+              region_confidence: { type: 'number' },
+              model_version: { type: 'string' },
+              findings: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    name: { type: 'string' },
+                    confidence: { type: 'number' },
+                    severity: { type: 'string', enum: ['critical', 'moderate', 'mild', 'none'] },
+                    region: {
                       type: 'object',
                       properties: {
-                        name: { type: 'string' },
-                        confidence: { type: 'number' },
-                        severity: { type: 'string', enum: ['critical', 'moderate', 'mild', 'none'] },
-                        region: {
-                          type: 'object',
-                          properties: {
-                            x: { type: 'number' },
-                            y: { type: 'number' },
-                            w: { type: 'number' },
-                            h: { type: 'number' }
-                          },
-                          required: ['x', 'y', 'w', 'h']
-                        },
-                        description: { type: 'string' }
+                        x: { type: 'number' },
+                        y: { type: 'number' },
+                        w: { type: 'number' },
+                        h: { type: 'number' }
                       },
-                      required: ['name', 'confidence', 'severity', 'region', 'description']
-                    }
-                  },
-                  differentials: {
-                    type: 'array',
-                    items: { type: 'string' }
-                  },
-                  urgency: { type: 'string', enum: ['critical', 'moderate', 'low'] },
-                  auroc: { type: 'number' },
-                  treatment_plan: {
-                    type: 'object',
-                    properties: {
-                      immediate_actions: { type: 'array', items: { type: 'string' } },
-                      recommended_tests: { type: 'array', items: { type: 'string' } },
-                      medication_suggestions: { type: 'array', items: { type: 'string' } },
-                      lifestyle_recommendations: { type: 'array', items: { type: 'string' } },
-                      follow_up: { type: 'string' },
-                      specialist_referral: { type: 'string' }
+                      required: ['x', 'y', 'w', 'h']
                     },
-                    required: ['immediate_actions', 'recommended_tests', 'medication_suggestions', 'lifestyle_recommendations', 'follow_up', 'specialist_referral']
-                  }
+                    description: { type: 'string' }
+                  },
+                  required: ['name', 'confidence', 'severity', 'region', 'description']
+                }
+              },
+              differentials: {
+                type: 'array',
+                items: { type: 'string' }
+              },
+              urgency: { type: 'string', enum: ['critical', 'moderate', 'low'] },
+              auroc: { type: 'number' },
+              treatment_plan: {
+                type: 'object',
+                properties: {
+                  immediate_actions: { type: 'array', items: { type: 'string' } },
+                  recommended_tests: { type: 'array', items: { type: 'string' } },
+                  medication_suggestions: { type: 'array', items: { type: 'string' } },
+                  lifestyle_recommendations: { type: 'array', items: { type: 'string' } },
+                  follow_up: { type: 'string' },
+                  specialist_referral: { type: 'string' }
                 },
-                required: ['body_region', 'region_confidence', 'model_version', 'findings', 'differentials', 'urgency', 'auroc', 'treatment_plan']
+                required: ['immediate_actions', 'recommended_tests', 'medication_suggestions', 'lifestyle_recommendations', 'follow_up', 'specialist_referral']
               }
-            }
+            },
+            required: ['body_region', 'region_confidence', 'model_version', 'findings', 'differentials', 'urgency', 'auroc', 'treatment_plan']
           }
-        ],
-        tool_choice: { type: 'function', function: { name: 'xray_analysis' } }
-      }),
+        }
+      }
+    ];
+
+    const models = [
+      { name: 'google/gemini-2.5-pro', label: 'Gemini-2.5-Pro' },
+      { name: 'google/gemini-2.5-flash', label: 'Gemini-2.5-Flash' },
+      { name: 'openai/gpt-5', label: 'GPT-5' }
+    ];
+
+    // Call all three models in parallel
+    const analysisPromises = models.map(async (model) => {
+      console.log(`Calling ${model.label} for analysis`);
+      
+      const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: model.name,
+          messages: [
+            {
+              role: 'system',
+              content: systemPrompt
+            },
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'text',
+                  text: 'Please analyze this X-ray image and provide a comprehensive medical assessment.'
+                },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: imageData
+                  }
+                }
+              ]
+            }
+          ],
+          tools: tools,
+          tool_choice: { type: 'function', function: { name: 'xray_analysis' } }
+        }),
+      });
+
+      if (response.status === 429 || response.status === 402) {
+        throw new Error(response.status === 429 ? 'RATE_LIMIT' : 'PAYMENT_REQUIRED');
+      }
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`${model.label} API error:`, response.status, errorText);
+        return null;
+      }
+
+      const data = await response.json();
+      const toolCall = data.choices[0]?.message?.tool_calls?.[0];
+      
+      if (!toolCall) {
+        console.error(`No tool call in ${model.label} response`);
+        return null;
+      }
+
+      const analysis = JSON.parse(toolCall.function.arguments);
+      analysis.model_version = model.label;
+      console.log(`${model.label} analysis complete`);
+      return analysis;
     });
 
-    if (response.status === 429) {
-      return new Response(
-        JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const results = await Promise.all(analysisPromises);
+    const validResults = results.filter(r => r !== null);
+
+    if (validResults.length === 0) {
+      throw new Error('All models failed to provide analysis');
     }
 
-    if (response.status === 402) {
-      return new Response(
-        JSON.stringify({ error: 'Payment required. Please add credits to your account.' }),
-        { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    console.log(`Successfully got ${validResults.length} model analyses`);
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('AI API error:', response.status, errorText);
-      throw new Error(`AI API error: ${response.status}`);
-    }
+    // Combine results intelligently
+    const findingsMap = new Map();
+    const differentialsSet = new Set();
+    const treatmentActions = new Set();
+    const treatmentTests = new Set();
+    const treatmentMeds = new Set();
+    const treatmentLifestyle = new Set();
+    let maxUrgency = 'low';
+    let totalConfidence = 0;
+    let totalAuroc = 0;
 
-    const data = await response.json();
-    console.log('AI response received');
+    validResults.forEach(result => {
+      // Merge findings
+      result.findings.forEach((finding: any) => {
+        const key = finding.name.toLowerCase();
+        if (!findingsMap.has(key)) {
+          findingsMap.set(key, { ...finding, sources: 1 });
+        } else {
+          const existing = findingsMap.get(key);
+          existing.confidence = Math.max(existing.confidence, finding.confidence);
+          existing.sources++;
+          if (finding.severity === 'critical' || (finding.severity === 'moderate' && existing.severity !== 'critical')) {
+            existing.severity = finding.severity;
+          }
+        }
+      });
 
-    const toolCall = data.choices[0]?.message?.tool_calls?.[0];
-    if (!toolCall) {
-      throw new Error('No tool call in response');
-    }
+      // Merge differentials
+      result.differentials.forEach((d: string) => differentialsSet.add(d));
 
-    const analysis = JSON.parse(toolCall.function.arguments);
-    analysis.timestamp = new Date().toISOString();
+      // Merge treatment plans
+      result.treatment_plan.immediate_actions.forEach((a: string) => treatmentActions.add(a));
+      result.treatment_plan.recommended_tests.forEach((t: string) => treatmentTests.add(t));
+      result.treatment_plan.medication_suggestions.forEach((m: string) => treatmentMeds.add(m));
+      result.treatment_plan.lifestyle_recommendations.forEach((l: string) => treatmentLifestyle.add(l));
 
-    console.log('Analysis complete:', analysis.body_region);
+      // Track urgency
+      if (result.urgency === 'critical' || (result.urgency === 'moderate' && maxUrgency !== 'critical')) {
+        maxUrgency = result.urgency;
+      }
+
+      totalConfidence += result.region_confidence;
+      totalAuroc += result.auroc;
+    });
+
+    const combinedAnalysis = {
+      body_region: validResults[0].body_region,
+      region_confidence: totalConfidence / validResults.length,
+      model_version: `Multi-Model-Consensus (${validResults.map(r => r.model_version).join(', ')})`,
+      findings: Array.from(findingsMap.values()).map(f => {
+        const { sources, ...finding } = f;
+        return {
+          ...finding,
+          description: `${finding.description} [Confirmed by ${sources}/${validResults.length} models]`
+        };
+      }),
+      differentials: Array.from(differentialsSet),
+      urgency: maxUrgency,
+      auroc: totalAuroc / validResults.length,
+      treatment_plan: {
+        immediate_actions: Array.from(treatmentActions),
+        recommended_tests: Array.from(treatmentTests),
+        medication_suggestions: Array.from(treatmentMeds),
+        lifestyle_recommendations: Array.from(treatmentLifestyle),
+        follow_up: validResults[0].treatment_plan.follow_up,
+        specialist_referral: validResults[0].treatment_plan.specialist_referral
+      },
+      timestamp: new Date().toISOString(),
+      models_used: validResults.length
+    };
+
+    console.log('Multi-model analysis complete:', combinedAnalysis.body_region);
 
     return new Response(
-      JSON.stringify(analysis),
+      JSON.stringify(combinedAnalysis),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === 'RATE_LIMIT') {
+        return new Response(
+          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (error.message === 'PAYMENT_REQUIRED') {
+        return new Response(
+          JSON.stringify({ error: 'Payment required. Please add credits to your account.' }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
     console.error('Error in analyze-xray function:', error);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
