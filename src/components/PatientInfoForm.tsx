@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
 export interface PatientInfo {
+  name: string;
   age: string;
   gender: string;
   symptoms: string;
@@ -26,6 +27,7 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [formData, setFormData] = useState<PatientInfo>({
+    name: '',
     age: '',
     gender: '',
     symptoms: '',
@@ -64,6 +66,7 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
 
           if (data?.patientInfo) {
             setFormData({
+              name: data.patientInfo.name || '',
               age: data.patientInfo.age?.toString() || '',
               gender: data.patientInfo.gender || '',
               symptoms: data.patientInfo.symptoms || '',
@@ -159,6 +162,20 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="name" className="flex items-center gap-2">
+              <User className="w-4 h-4" />
+              Patient Name
+            </Label>
+            <Input
+              id="name"
+              placeholder="John Doe"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              required
+            />
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="age" className="flex items-center gap-2">
               <Calendar className="w-4 h-4" />

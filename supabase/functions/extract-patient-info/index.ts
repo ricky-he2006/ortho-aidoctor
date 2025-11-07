@@ -30,13 +30,14 @@ serve(async (req) => {
           {
             role: 'system',
             content: `Extract patient information from the provided medical document text. Return a JSON object with these fields:
+- name: patient's full name
 - age: patient's age as a number
 - gender: "male", "female", or "other"
 - symptoms: current symptoms or chief complaint
 - medicalHistory: relevant medical history
 - currentMedications: current medications
 
-DO NOT extract patient name for privacy reasons. If a field is not found, use an empty string or 0 for age. Be thorough in extraction.`
+If a field is not found, use an empty string or 0 for age. Be thorough in extraction.`
           },
           {
             role: 'user',
@@ -52,13 +53,14 @@ DO NOT extract patient name for privacy reasons. If a field is not found, use an
               parameters: {
                 type: "object",
                 properties: {
+                  name: { type: "string" },
                   age: { type: "number" },
                   gender: { type: "string", enum: ["male", "female", "other"] },
                   symptoms: { type: "string" },
                   medicalHistory: { type: "string" },
                   currentMedications: { type: "string" }
                 },
-                required: ["age", "gender", "symptoms", "medicalHistory", "currentMedications"],
+                required: ["name", "age", "gender", "symptoms", "medicalHistory", "currentMedications"],
                 additionalProperties: false
               }
             }

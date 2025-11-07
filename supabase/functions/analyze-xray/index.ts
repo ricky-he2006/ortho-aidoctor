@@ -25,6 +25,7 @@ serve(async (req) => {
     const patientContext = patientInfo ? `
 
 PATIENT INFORMATION:
+- Name: ${patientInfo.name}
 - Age: ${patientInfo.age} years old
 - Gender: ${patientInfo.gender}
 - Current Symptoms: ${patientInfo.symptoms || 'Not provided'}
