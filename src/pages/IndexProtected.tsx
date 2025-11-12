@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Session } from '@supabase/supabase-js';
+import { Json } from '@/integrations/supabase/types';
 import XrayUploader from '@/components/XrayUploader';
 import AnalysisResults from '@/components/AnalysisResults';
 import PatientInfoForm, { PatientInfo } from '@/components/PatientInfoForm';
