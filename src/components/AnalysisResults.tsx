@@ -182,7 +182,7 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
             </h3>
             {patientInfo && (
               <Badge variant="outline" className="px-4 py-2 text-sm border-2 border-primary/40 bg-primary/10">
-                Personalized for {patientInfo.name}
+                Personalized for {patientInfo.firstName} {patientInfo.initial}.
               </Badge>
             )}
           </div>

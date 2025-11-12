@@ -9,7 +9,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
 export interface PatientInfo {
-  name: string;
+  firstName: string;
+  initial: string;
   age: string;
   gender: string;
   symptoms: string;
@@ -27,7 +28,8 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [formData, setFormData] = useState<PatientInfo>({
-    name: '',
+    firstName: '',
+    initial: '',
     age: '',
     gender: '',
     symptoms: '',
@@ -65,8 +67,13 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
           if (error) throw error;
 
           if (data?.patientInfo) {
+            const nameParts = (data.patientInfo.name || '').split(' ');
+            const firstName = nameParts[0] || '';
+            const initial = nameParts.length > 1 ? nameParts[nameParts.length - 1].charAt(0).toUpperCase() : '';
+            
             setFormData({
-              name: data.patientInfo.name || '',
+              firstName,
+              initial,
               age: data.patientInfo.age?.toString() || '',
               gender: data.patientInfo.gender || '',
               symptoms: data.patientInfo.symptoms || '',
@@ -161,17 +168,32 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="name" className="flex items-center gap-2">
+            <Label htmlFor="firstName" className="flex items-center gap-2">
               <User className="w-4 h-4" />
-              Patient Name
+              First Name *
             </Label>
             <Input
-              id="name"
-              placeholder="John Doe"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              id="firstName"
+              placeholder="John"
+              value={formData.firstName}
+              onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="initial" className="flex items-center gap-2">
+              <User className="w-4 h-4" />
+              Last Initial *
+            </Label>
+            <Input
+              id="initial"
+              placeholder="D"
+              maxLength={1}
+              value={formData.initial}
+              onChange={(e) => setFormData({ ...formData, initial: e.target.value.toUpperCase() })}
               required
             />
           </div>

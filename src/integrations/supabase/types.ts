@@ -14,7 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      xray_analyses: {
+        Row: {
+          confidence_score: number | null
+          created_at: string
+          differential_diagnosis: Json
+          doctor_id: string
+          findings: Json
+          id: string
+          image_url: string
+          model_agreement: string | null
+          patient_age: number | null
+          patient_first_name: string
+          patient_gender: string | null
+          patient_initial: string
+          treatment_plan: Json
+          urgency_level: string | null
+        }
+        Insert: {
+          confidence_score?: number | null
+          created_at?: string
+          differential_diagnosis: Json
+          doctor_id: string
+          findings: Json
+          id?: string
+          image_url: string
+          model_agreement?: string | null
+          patient_age?: number | null
+          patient_first_name: string
+          patient_gender?: string | null
+          patient_initial: string
+          treatment_plan: Json
+          urgency_level?: string | null
+        }
+        Update: {
+          confidence_score?: number | null
+          created_at?: string
+          differential_diagnosis?: Json
+          doctor_id?: string
+          findings?: Json
+          id?: string
+          image_url?: string
+          model_agreement?: string | null
+          patient_age?: number | null
+          patient_first_name?: string
+          patient_gender?: string | null
+          patient_initial?: string
+          treatment_plan?: Json
+          urgency_level?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
