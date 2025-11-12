@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Loader2, Search } from "lucide-react";
 import { format } from "date-fns";
 
 interface HistoryItem {
@@ -21,6 +22,7 @@ interface HistorySidebarProps {
 export const HistorySidebar = ({ onSelectAnalysis, selectedId }: HistorySidebarProps) => {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     loadHistory();
@@ -61,6 +63,14 @@ export const HistorySidebar = ({ onSelectAnalysis, selectedId }: HistorySidebarP
     }
   };
 
+  const filteredHistory = history.filter((item) => {
+    const searchLower = searchQuery.toLowerCase();
+    const fullName = `${item.patient_first_name} ${item.patient_initial}`.toLowerCase();
+    const dateStr = format(new Date(item.created_at), 'MMM d, yyyy h:mm a').toLowerCase();
+    
+    return fullName.includes(searchLower) || dateStr.includes(searchLower);
+  });
+
   if (loading) {
     return (
       <div className="w-64 border-r bg-muted/30 p-4 flex items-center justify-center">
@@ -71,13 +81,24 @@ export const HistorySidebar = ({ onSelectAnalysis, selectedId }: HistorySidebarP
 
   return (
     <div className="w-64 border-r bg-muted/30 flex flex-col">
-      <div className="p-4 border-b">
-        <h2 className="font-semibold text-lg">Analysis History</h2>
-        <p className="text-sm text-muted-foreground">{history.length} records</p>
+      <div className="p-4 border-b space-y-3">
+        <div>
+          <h2 className="font-semibold text-lg">Analysis History</h2>
+          <p className="text-sm text-muted-foreground">{history.length} records</p>
+        </div>
+        <div className="relative">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search history..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8"
+          />
+        </div>
       </div>
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-2">
-          {history.map((item) => (
+          {filteredHistory.map((item) => (
             <Card
               key={item.id}
               className={`p-3 cursor-pointer hover:bg-accent transition-colors ${
@@ -96,6 +117,11 @@ export const HistorySidebar = ({ onSelectAnalysis, selectedId }: HistorySidebarP
               </div>
             </Card>
           ))}
+          {filteredHistory.length === 0 && history.length > 0 && (
+            <div className="text-center text-muted-foreground text-sm py-8">
+              No results found
+            </div>
+          )}
           {history.length === 0 && (
             <div className="text-center text-muted-foreground text-sm py-8">
               No analyses yet
