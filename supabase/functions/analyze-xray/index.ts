@@ -112,11 +112,58 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    // Determine which specialized agent to use
-    const bodyPart = patientInfo?.bodyPart || 'other';
+    // First, detect the body part from the image
+    console.log('Step 1: Detecting body part from X-ray image...');
+    
+    const detectionPrompt = `Analyze this X-ray image and identify which body part is shown. 
+    
+Respond with ONLY ONE of these exact values:
+- chest
+- skull
+- spine
+- extremities
+- abdomen
+- pelvis
+- dental
+- other
+
+Be precise and specific. Look at the anatomical structures visible in the image.`;
+
+    const detectionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: detectionPrompt },
+              { type: 'image_url', image_url: { url: imageData } }
+            ]
+          }
+        ],
+        max_completion_tokens: 50,
+      }),
+    });
+
+    if (!detectionResponse.ok) {
+      const errorText = await detectionResponse.text();
+      console.error('Body part detection failed:', detectionResponse.status, errorText);
+      throw new Error(`Failed to detect body part: ${detectionResponse.status}`);
+    }
+
+    const detectionData = await detectionResponse.json();
+    const detectedBodyPart = detectionData.choices[0]?.message?.content?.trim().toLowerCase() || 'other';
+    
+    // Use detected body part or fallback to 'other'
+    const bodyPart = detectedBodyPart;
     const agent = SPECIALIZED_AGENTS[bodyPart as keyof typeof SPECIALIZED_AGENTS] || SPECIALIZED_AGENTS.other;
 
-    console.log(`Using ${agent.name} for ${bodyPart} X-ray analysis...`, patientInfo ? 'with patient info' : 'without patient info');
+    console.log(`Step 2: Using ${agent.name} for ${bodyPart} X-ray analysis...`, patientInfo ? 'with patient info' : 'without patient info');
 
     // Build patient context for AI
     const patientContext = patientInfo ? `
