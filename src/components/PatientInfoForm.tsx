@@ -13,6 +13,7 @@ export interface PatientInfo {
   initial: string;
   age: string;
   gender: string;
+  bodyPart: string;
   symptoms: string;
   medicalHistory: string;
   currentMedications: string;
@@ -32,6 +33,7 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
     initial: '',
     age: '',
     gender: '',
+    bodyPart: '',
     symptoms: '',
     medicalHistory: '',
     currentMedications: '',
@@ -76,6 +78,7 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
               initial,
               age: data.patientInfo.age?.toString() || '',
               gender: data.patientInfo.gender || '',
+              bodyPart: data.patientInfo.bodyPart || '',
               symptoms: data.patientInfo.symptoms || '',
               medicalHistory: data.patientInfo.medicalHistory || '',
               currentMedications: data.patientInfo.currentMedications || '',
@@ -231,6 +234,30 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
             <option value="">Select gender</option>
             <option value="male">Male</option>
             <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="bodyPart" className="flex items-center gap-2">
+            <Activity className="w-4 h-4" />
+            Body Part / Region *
+          </Label>
+          <select
+            id="bodyPart"
+            className="w-full px-3 py-2 border border-input bg-background rounded-md"
+            value={formData.bodyPart}
+            onChange={(e) => setFormData({ ...formData, bodyPart: e.target.value })}
+            required
+          >
+            <option value="">Select body part</option>
+            <option value="chest">Chest</option>
+            <option value="skull">Skull / Head</option>
+            <option value="spine">Spine</option>
+            <option value="extremities">Extremities (Arms/Legs)</option>
+            <option value="abdomen">Abdomen</option>
+            <option value="pelvis">Pelvis</option>
+            <option value="dental">Dental</option>
             <option value="other">Other</option>
           </select>
         </div>

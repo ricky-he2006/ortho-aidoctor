@@ -146,6 +146,7 @@ const IndexProtected = () => {
         initial: data.patient_initial,
         age: data.patient_age?.toString() || '',
         gender: data.patient_gender || '',
+        bodyPart: '',
         symptoms: '',
         medicalHistory: '',
         currentMedications: '',
