@@ -6,6 +6,99 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Specialized agents for different body parts
+const SPECIALIZED_AGENTS = {
+  chest: {
+    name: "Chest X-Ray Specialist",
+    expertise: `Expert in thoracic radiology specializing in:
+- Pneumonia, tuberculosis, and other pulmonary infections
+- Lung masses, nodules, and potential malignancies
+- Pleural effusions and pneumothorax
+- Cardiac silhouette abnormalities and heart failure
+- Rib fractures and chest wall abnormalities
+- Mediastinal masses and lymphadenopathy
+- COPD, emphysema, and interstitial lung disease`,
+    focus: "lungs, heart, mediastinum, pleura, ribs, diaphragm"
+  },
+  skull: {
+    name: "Skull & Head X-Ray Specialist",
+    expertise: `Expert in cranial radiology specializing in:
+- Skull fractures and facial bone injuries
+- Sinus abnormalities and infections
+- Orbital fractures and foreign bodies
+- Mandible and maxilla pathology
+- Intracranial calcifications
+- Bone density abnormalities
+- Developmental anomalies`,
+    focus: "skull bones, sinuses, facial bones, orbits, mandible"
+  },
+  spine: {
+    name: "Spine X-Ray Specialist",
+    expertise: `Expert in spinal radiology specializing in:
+- Vertebral fractures and compression
+- Disc space narrowing and degenerative changes
+- Scoliosis and spinal curvature abnormalities
+- Spondylolisthesis and instability
+- Osteoporosis and bone density changes
+- Spinal stenosis indicators
+- Vertebral body abnormalities and lesions`,
+    focus: "vertebrae, disc spaces, spinal alignment, bone density"
+  },
+  extremities: {
+    name: "Extremities X-Ray Specialist",
+    expertise: `Expert in musculoskeletal radiology specializing in:
+- Fractures, dislocations, and bone injuries
+- Joint abnormalities and arthritis
+- Bone infections and osteomyelitis
+- Bone tumors and lesions
+- Growth plate injuries in pediatric cases
+- Foreign bodies
+- Soft tissue swelling and gas`,
+    focus: "bones, joints, soft tissues, alignment"
+  },
+  abdomen: {
+    name: "Abdominal X-Ray Specialist",
+    expertise: `Expert in abdominal radiology specializing in:
+- Bowel obstruction patterns
+- Free air (pneumoperitoneum)
+- Organomegaly (enlarged organs)
+- Calcifications (stones, masses)
+- Foreign bodies
+- Bowel gas patterns
+- Abdominal masses`,
+    focus: "bowel patterns, organ shadows, calcifications, free air"
+  },
+  pelvis: {
+    name: "Pelvic X-Ray Specialist",
+    expertise: `Expert in pelvic radiology specializing in:
+- Pelvic fractures and dislocations
+- Hip joint abnormalities and arthritis
+- Sacroiliac joint pathology
+- Bladder and calculi
+- Pelvic masses and calcifications
+- Bone density changes
+- Developmental dysplasia`,
+    focus: "pelvic bones, hip joints, sacrum, sacroiliac joints"
+  },
+  dental: {
+    name: "Dental X-Ray Specialist",
+    expertise: `Expert in dental radiology specializing in:
+- Dental caries and cavities
+- Periodontal disease and bone loss
+- Impacted teeth
+- Root canal pathology
+- Jaw cysts and tumors
+- TMJ abnormalities
+- Dental infections and abscesses`,
+    focus: "teeth, roots, periodontal space, alveolar bone, jaw"
+  },
+  other: {
+    name: "General Radiologist",
+    expertise: `General radiology expert capable of analyzing various anatomical regions`,
+    focus: "comprehensive radiological assessment"
+  }
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -19,26 +112,39 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    console.log('Starting multi-model X-ray analysis...', patientInfo ? 'with patient info' : 'without patient info');
+    // Determine which specialized agent to use
+    const bodyPart = patientInfo?.bodyPart || 'other';
+    const agent = SPECIALIZED_AGENTS[bodyPart as keyof typeof SPECIALIZED_AGENTS] || SPECIALIZED_AGENTS.other;
+
+    console.log(`Using ${agent.name} for ${bodyPart} X-ray analysis...`, patientInfo ? 'with patient info' : 'without patient info');
 
     // Build patient context for AI
     const patientContext = patientInfo ? `
 
 PATIENT INFORMATION:
-- Name: ${patientInfo.name}
+- Name: ${patientInfo.firstName} ${patientInfo.initial}.
 - Age: ${patientInfo.age} years old
 - Gender: ${patientInfo.gender}
+- Body Part: ${bodyPart}
 - Current Symptoms: ${patientInfo.symptoms || 'Not provided'}
 - Medical History: ${patientInfo.medicalHistory || 'Not provided'}
 - Current Medications: ${patientInfo.currentMedications || 'Not provided'}
 
 Please provide a personalized treatment plan considering this patient's specific situation.` : '';
 
-    const systemPrompt = `You are an expert radiologist AI assistant analyzing X-ray images. Your task is to:
-1. Identify the body region shown in the X-ray
-2. Detect any pathologies or abnormalities
+    const systemPrompt = `You are ${agent.name}, an AI assistant with specialized expertise in analyzing ${bodyPart} X-rays.
+
+YOUR SPECIALIZED KNOWLEDGE:
+${agent.expertise}
+
+KEY ANATOMICAL FOCUS AREAS:
+${agent.focus}
+
+Your task is to:
+1. Identify the body region shown in the X-ray (should be ${bodyPart})
+2. Detect any pathologies or abnormalities specific to this region
 3. Assess severity and urgency
-4. Provide differential diagnoses
+4. Provide differential diagnoses relevant to ${bodyPart} pathology
 5. ${patientInfo ? 'Generate a personalized treatment plan based on patient information' : 'Provide general treatment recommendations'}
 
 Return a structured JSON response with this exact format:
@@ -46,6 +152,7 @@ Return a structured JSON response with this exact format:
   "body_region": "string (e.g., 'Chest', 'Hand', 'Spine')",
   "region_confidence": number (0-1),
   "model_version": "string",
+  "specialist_agent": "${agent.name}",
   "findings": [
     {
       "name": "string (pathology name)",
@@ -55,12 +162,12 @@ Return a structured JSON response with this exact format:
       "description": "string (detailed clinical description)"
     }
   ],
-  "differentials": ["string array of 3-5 differential diagnoses"],
+  "differentials": ["string array of 3-5 differential diagnoses specific to ${bodyPart}"],
   "urgency": "critical|moderate|low",
   "auroc": number (0-1, estimated model accuracy),
   "treatment_plan": {
     "immediate_actions": ["string array of immediate steps"],
-    "recommended_tests": ["string array of additional tests"],
+    "recommended_tests": ["string array of additional tests specific to ${bodyPart}"],
     "medication_suggestions": ["string array of medication recommendations"],
     "lifestyle_recommendations": ["string array of lifestyle changes"],
     "follow_up": "string describing follow-up schedule",
@@ -69,8 +176,9 @@ Return a structured JSON response with this exact format:
 }
 
 Important:
+- Use your specialized knowledge of ${bodyPart} anatomy and pathology
 - Be precise and medically accurate
-- Consider all visible abnormalities
+- Consider all visible abnormalities specific to this region
 - Provide confidence scores
 - Include anatomical locations
 - Use proper medical terminology
@@ -82,13 +190,14 @@ Important:
         type: 'function',
         function: {
           name: 'xray_analysis',
-          description: 'Complete X-ray analysis with findings',
+          description: `Complete ${bodyPart} X-ray analysis with findings`,
           parameters: {
             type: 'object',
             properties: {
               body_region: { type: 'string' },
               region_confidence: { type: 'number' },
               model_version: { type: 'string' },
+              specialist_agent: { type: 'string' },
               findings: {
                 type: 'array',
                 items: {
@@ -263,6 +372,7 @@ Important:
       body_region: validResults[0].body_region,
       region_confidence: totalConfidence / validResults.length,
       model_version: `Multi-Model-Consensus (${validResults.map(r => r.model_version).join(', ')})`,
+      specialist_agent: agent.name,
       findings: Array.from(findingsMap.values()).map(f => {
         const { sources, ...finding } = f;
         return {
