@@ -21,10 +21,9 @@ export interface PatientInfo {
 
 interface PatientInfoFormProps {
   onSubmit: (info: PatientInfo) => void;
-  onSkip: () => void;
 }
 
-const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
+const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -278,14 +277,9 @@ const PatientInfoForm = ({ onSubmit, onSkip }: PatientInfoFormProps) => {
           />
         </div>
 
-        <div className="flex gap-3 pt-6">
-          <Button type="submit" className="flex-1 gradient-primary border-0 shadow-lg hover:shadow-xl transition-all">
-            Continue to Analysis
-          </Button>
-          <Button type="button" variant="outline" onClick={onSkip} className="border-2">
-            Skip (Analysis Only)
-          </Button>
-        </div>
+        <Button type="submit" className="w-full gradient-primary border-0 shadow-lg hover:shadow-xl transition-all">
+          Continue to Analysis
+        </Button>
       </form>
     </Card>
   );

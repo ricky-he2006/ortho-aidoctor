@@ -44,11 +44,6 @@ const Index = () => {
     setStep('upload');
   };
 
-  const handleSkipPatientInfo = () => {
-    setPatientInfo(null);
-    setStep('upload');
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-secondary to-background">
       {/* Header */}
@@ -76,7 +71,6 @@ const Index = () => {
           {step === 'info' && (
             <PatientInfoForm
               onSubmit={handlePatientInfoSubmit}
-              onSkip={handleSkipPatientInfo}
             />
           )}
 
