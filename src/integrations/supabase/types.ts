@@ -32,6 +32,66 @@ export type Database = {
         }
         Relationships: []
       }
+      training_data: {
+        Row: {
+          body_part: string
+          correct_diagnosis: Json
+          correct_findings: Json
+          created_at: string
+          doctor_id: string
+          id: string
+          image_url: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          body_part: string
+          correct_diagnosis: Json
+          correct_findings: Json
+          created_at?: string
+          doctor_id: string
+          id?: string
+          image_url: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body_part?: string
+          correct_diagnosis?: Json
+          correct_findings?: Json
+          created_at?: string
+          doctor_id?: string
+          id?: string
+          image_url?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_preferences: {
+        Row: {
+          created_at: string
+          id: string
+          mode: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mode?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mode?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       xray_analyses: {
         Row: {
           confidence_score: number | null

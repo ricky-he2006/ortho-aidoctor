@@ -80,11 +80,6 @@ const IndexProtected = () => {
     setStep('upload');
   };
 
-  const handleSkipPatientInfo = () => {
-    setPatientInfo(null);
-    setStep('upload');
-  };
-
   const saveAnalysisToDatabase = async (result: AnalysisResult, imageUrl: string, patientData: PatientInfo | null) => {
     if (!session?.user?.id || !patientData) return;
 
@@ -221,12 +216,11 @@ const IndexProtected = () => {
         {/* Main Content */}
         <main className="container mx-auto px-4 py-8 flex-1">
           <div className="max-w-7xl mx-auto">
-            {step === 'info' && (
-              <PatientInfoForm
-                onSubmit={handlePatientInfoSubmit}
-                onSkip={handleSkipPatientInfo}
-              />
-            )}
+      {step === 'info' && (
+        <PatientInfoForm 
+          onSubmit={handlePatientInfoSubmit}
+        />
+      )}
 
             {step === 'upload' && (
               <XrayUploader
