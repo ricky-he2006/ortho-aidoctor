@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AlertCircle, Activity, Target, TrendingUp, Pill, Stethoscope, Heart, RotateCcw, GraduationCap } from 'lucide-react';
 import type { AnalysisResult } from '@/pages/Index';
 import type { PatientInfo } from './PatientInfoForm';
@@ -49,105 +50,145 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
       {/* Header Card */}
       <Card className="p-8 glass-effect border-2 border-primary/20 shadow-xl">
-        <div className="flex items-start justify-between flex-wrap gap-6">
-          <div className="flex-1">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="p-3 gradient-primary rounded-xl shadow-md">
-                <Activity className="w-7 h-7 text-white" />
-              </div>
-              <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                Analysis Complete
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 mt-4">
-              <Badge variant="outline" className="text-base px-4 py-2 border-2 border-primary/30 bg-primary/5">
-                {result.body_region}
-              </Badge>
-              <Badge className={`${getUrgencyColor(result.urgency)} text-base px-4 py-2 shadow-md`}>
-                {result.urgency.toUpperCase()} Priority
-              </Badge>
-              <div className="px-4 py-2 rounded-lg bg-muted/50">
-                <span className="text-sm font-medium text-foreground">
-                  Confidence: {(result.region_confidence * 100).toFixed(1)}%
-                </span>
-              </div>
-            </div>
+        <div className="flex items-center gap-4 mb-4">
+          <div className="p-3 gradient-primary rounded-xl shadow-md">
+            <Activity className="w-7 h-7 text-white" />
           </div>
-          <div className="text-right bg-muted/30 p-4 rounded-xl">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Model</p>
-            <p className="font-bold text-lg text-foreground mt-1">{result.model_version}</p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Accuracy: {(result.auroc * 100).toFixed(1)}%
-            </p>
+          <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Analysis Complete
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge variant="outline" className="text-base px-4 py-2 border-2 border-primary/30 bg-primary/5">
+            {result.body_region}
+          </Badge>
+          <Badge className={`${getUrgencyColor(result.urgency)} text-base px-4 py-2 shadow-md`}>
+            {result.urgency.toUpperCase()} Priority
+          </Badge>
+          <div className="px-4 py-2 rounded-lg bg-muted/50">
+            <span className="text-sm font-medium text-foreground">
+              Confidence: {(result.region_confidence * 100).toFixed(1)}%
+            </span>
           </div>
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* X-ray Image */}
-        <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg hover:shadow-xl transition-shadow duration-300">
-          <h3 className="text-xl font-bold mb-5 flex items-center gap-3">
-            <div className="p-2 gradient-primary rounded-lg">
-              <Target className="w-5 h-5 text-white" />
-            </div>
-            X-ray Image
-          </h3>
-          <div className="relative rounded-xl overflow-hidden bg-black/5 shadow-md border-2 border-border/30">
-            <img
-              src={imageUrl}
-              alt="X-ray"
-              className="w-full h-auto"
-            />
+      {/* X-ray Image with Interactive Findings */}
+      <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg">
+        <h3 className="text-xl font-bold mb-5 flex items-center gap-3">
+          <div className="p-2 gradient-primary rounded-lg">
+            <Target className="w-5 h-5 text-white" />
           </div>
-        </Card>
-
-        {/* Findings */}
-        <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg">
-          <h3 className="text-xl font-bold mb-5 flex items-center gap-3">
-            <div className="p-2 gradient-primary rounded-lg">
-              <AlertCircle className="w-5 h-5 text-white" />
-            </div>
-            Clinical Findings ({result.findings.length})
-          </h3>
-          <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+          X-ray Image with Findings
+          <Badge variant="outline" className="ml-auto">
+            Hover over markers for details
+          </Badge>
+        </h3>
+        <div className="relative rounded-xl overflow-hidden bg-black/5 shadow-md border-2 border-border/30">
+          <img
+            src={imageUrl}
+            alt="X-ray"
+            className="w-full h-auto"
+          />
+          
+          {/* Finding markers overlay */}
+          <TooltipProvider>
             {result.findings.map((finding, index) => (
-              <div
-                key={index}
-                className="p-5 rounded-xl border-2 border-border/50 bg-gradient-to-br from-background to-muted/20 hover:shadow-lg transition-all duration-300"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <h4 className="font-bold text-foreground text-lg">{finding.name}</h4>
-                  <Badge
-                    variant="outline"
-                    className={`${getSeverityColor(finding.severity)} px-3 py-1 font-semibold border-2`}
+              <Tooltip key={index} delayDuration={0}>
+                <TooltipTrigger asChild>
+                  <div
+                    className="absolute cursor-pointer animate-pulse hover:animate-none transition-all"
+                    style={{
+                      left: `${finding.region.x * 100}%`,
+                      top: `${finding.region.y * 100}%`,
+                      transform: 'translate(-50%, -50%)',
+                    }}
                   >
-                    {finding.severity}
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
-                  {finding.description}
-                </p>
-                <div className="flex items-center gap-4 text-xs font-medium">
-                  <span className="px-3 py-1 rounded-full bg-primary/10 text-primary">
-                    Confidence: {(finding.confidence * 100).toFixed(1)}%
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-muted">
-                    Region: {(finding.region.x * 100).toFixed(0)}%, {(finding.region.y * 100).toFixed(0)}%
-                  </span>
-                </div>
-              </div>
+                    <div className={`w-8 h-8 rounded-full border-4 ${
+                      finding.severity === 'critical' ? 'border-medical-red bg-medical-red/30' :
+                      finding.severity === 'moderate' ? 'border-medical-orange bg-medical-orange/30' :
+                      finding.severity === 'mild' ? 'border-medical-teal bg-medical-teal/30' :
+                      'border-medical-green bg-medical-green/30'
+                    } flex items-center justify-center shadow-lg`}>
+                      <span className="text-white font-bold text-xs">{index + 1}</span>
+                    </div>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="max-w-xs p-4 bg-popover border-2 border-border">
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="font-bold text-sm">{finding.name}</h4>
+                      <Badge variant="outline" className={`${getSeverityColor(finding.severity)} text-xs`}>
+                        {finding.severity}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {finding.description}
+                    </p>
+                    <div className="pt-2 border-t border-border">
+                      <span className="text-xs font-medium">
+                        Confidence: {(finding.confidence * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
             ))}
-            {result.findings.length === 0 && (
-              <div className="text-center py-12 text-muted-foreground">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
-                  <Activity className="w-8 h-8 text-success" />
-                </div>
-                <p className="text-lg font-medium">No significant abnormalities detected</p>
-              </div>
-            )}
+          </TooltipProvider>
+        </div>
+      </Card>
+
+      {/* Findings List */}
+      <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg">
+        <h3 className="text-xl font-bold mb-5 flex items-center gap-3">
+          <div className="p-2 gradient-primary rounded-lg">
+            <AlertCircle className="w-5 h-5 text-white" />
           </div>
-        </Card>
-      </div>
+          Clinical Findings ({result.findings.length})
+        </h3>
+        <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+          {result.findings.map((finding, index) => (
+            <div
+              key={index}
+              className="p-5 rounded-xl border-2 border-border/50 bg-gradient-to-br from-background to-muted/20 hover:shadow-lg transition-all duration-300"
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-full gradient-primary flex items-center justify-center text-white text-xs font-bold">
+                    {index + 1}
+                  </span>
+                  <h4 className="font-bold text-foreground text-lg">{finding.name}</h4>
+                </div>
+                <Badge
+                  variant="outline"
+                  className={`${getSeverityColor(finding.severity)} px-3 py-1 font-semibold border-2`}
+                >
+                  {finding.severity}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
+                {finding.description}
+              </p>
+              <div className="flex items-center gap-4 text-xs font-medium">
+                <span className="px-3 py-1 rounded-full bg-primary/10 text-primary">
+                  Confidence: {(finding.confidence * 100).toFixed(1)}%
+                </span>
+                <span className="px-3 py-1 rounded-full bg-muted">
+                  Region: {(finding.region.x * 100).toFixed(0)}%, {(finding.region.y * 100).toFixed(0)}%
+                </span>
+              </div>
+            </div>
+          ))}
+          {result.findings.length === 0 && (
+            <div className="text-center py-12 text-muted-foreground">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
+                <Activity className="w-8 h-8 text-success" />
+              </div>
+              <p className="text-lg font-medium">No significant abnormalities detected</p>
+            </div>
+          )}
+        </div>
+      </Card>
 
       {/* Differential Diagnoses */}
       <Card className="p-6 glass-effect border-2 border-border/50 shadow-lg">
