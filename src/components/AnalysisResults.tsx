@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, Activity, Target, TrendingUp, Pill, Stethoscope, Heart, RotateCcw } from 'lucide-react';
+import { AlertCircle, Activity, Target, TrendingUp, Pill, Stethoscope, Heart, RotateCcw, GraduationCap } from 'lucide-react';
 import type { AnalysisResult } from '@/pages/Index';
 import type { PatientInfo } from './PatientInfoForm';
+import { TrainingDataSubmission } from './TrainingDataSubmission';
 
 interface AnalysisResultsProps {
   result: AnalysisResult;
@@ -13,6 +15,8 @@ interface AnalysisResultsProps {
 }
 
 const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: AnalysisResultsProps) => {
+  const [showTrainingForm, setShowTrainingForm] = useState(false);
+
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
       case 'critical':
@@ -271,6 +275,40 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
               <h4 className="font-semibold text-foreground mb-2">Specialist Consultation</h4>
               <p className="text-sm text-muted-foreground">{result.treatment_plan.specialist_referral}</p>
             </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Training Data Submission */}
+      {showTrainingForm ? (
+        <TrainingDataSubmission
+          result={result}
+          imageUrl={imageUrl}
+          patientInfo={patientInfo}
+          onClose={() => setShowTrainingForm(false)}
+        />
+      ) : (
+        <Card className="p-6 glass-effect border-2 border-accent/20 shadow-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 gradient-primary rounded-lg">
+                <GraduationCap className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h4 className="font-semibold text-foreground">Improve the AI</h4>
+                <p className="text-sm text-muted-foreground">
+                  Submit your revised diagnosis as training data
+                </p>
+              </div>
+            </div>
+            <Button
+              onClick={() => setShowTrainingForm(true)}
+              variant="outline"
+              className="gap-2 border-2 border-accent/40 hover:bg-accent/10"
+            >
+              <GraduationCap className="w-4 h-4" />
+              Submit Training Data
+            </Button>
           </div>
         </Card>
       )}
