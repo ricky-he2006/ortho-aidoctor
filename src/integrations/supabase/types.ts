@@ -94,6 +94,7 @@ export type Database = {
       }
       xray_analyses: {
         Row: {
+          body_part: string | null
           confidence_score: number | null
           created_at: string
           differential_diagnosis: Json
@@ -110,6 +111,7 @@ export type Database = {
           urgency_level: string | null
         }
         Insert: {
+          body_part?: string | null
           confidence_score?: number | null
           created_at?: string
           differential_diagnosis: Json
@@ -126,6 +128,7 @@ export type Database = {
           urgency_level?: string | null
         }
         Update: {
+          body_part?: string | null
           confidence_score?: number | null
           created_at?: string
           differential_diagnosis?: Json
