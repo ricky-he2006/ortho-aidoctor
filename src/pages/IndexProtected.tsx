@@ -90,6 +90,7 @@ const IndexProtected = () => {
         patient_initial: patientData.initial,
         patient_age: patientData.age ? parseInt(patientData.age) : null,
         patient_gender: patientData.gender,
+        body_part: result.body_region,
         image_url: imageUrl,
         findings: result.findings as unknown as Json,
         differential_diagnosis: result.differentials as unknown as Json,
@@ -148,9 +149,9 @@ const IndexProtected = () => {
       });
 
       setAnalysisResult({
-        body_region: 'Loaded from history',
+        body_region: data.body_part || 'Unknown Region',
         region_confidence: data.confidence_score || 0,
-        model_version: data.model_agreement || 'Unknown',
+        model_version: data.model_agreement || 'AI Analysis',
         timestamp: data.created_at,
         findings: data.findings as unknown as Finding[],
         differentials: data.differential_diagnosis as unknown as string[],
