@@ -93,7 +93,9 @@ const AnalysisResults = ({ result, imageUrl, patientInfo, onStartOver }: Analysi
           
           {/* Finding markers overlay */}
           <TooltipProvider>
-            {result.findings.map((finding, index) => (
+            {result.findings
+              .filter((finding) => finding.confidence >= 0.85)
+              .map((finding, index) => (
               <Tooltip key={index} delayDuration={0}>
                 <TooltipTrigger asChild>
                   <div
