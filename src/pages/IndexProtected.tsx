@@ -15,17 +15,48 @@ export interface Finding {
   name: string;
   confidence: number;
   severity: 'critical' | 'moderate' | 'mild' | 'none';
+  classification?: 'benign' | 'suspicious' | 'malignant' | 'indeterminate';
   region: { x: number; y: number; w: number; h: number };
   description: string;
+  measurements?: {
+    size_cm?: number | null;
+    volume_cc?: number | null;
+    angle_degrees?: number | null;
+    other?: string | null;
+  };
+  clinical_significance?: string;
+}
+
+export interface Differential {
+  diagnosis: string;
+  probability: number;
+  supporting_evidence?: string[];
+  against_evidence?: string[];
+}
+
+export interface MedicationSuggestion {
+  drug: string;
+  dose: string;
+  frequency: string;
+  duration: string;
+  rationale: string;
 }
 
 export interface TreatmentPlan {
   immediate_actions: string[];
   recommended_tests: string[];
-  medication_suggestions: string[];
+  medication_suggestions: (string | MedicationSuggestion)[];
   lifestyle_recommendations: string[];
   follow_up: string;
   specialist_referral: string;
+  monitoring_parameters?: string[];
+}
+
+export interface Prognosis {
+  overall_outlook: 'good' | 'fair' | 'guarded' | 'poor';
+  expected_recovery: string;
+  risk_factors: string[];
+  success_probability: number;
 }
 
 export interface AnalysisResult {
@@ -33,11 +64,16 @@ export interface AnalysisResult {
   region_confidence: number;
   model_version: string;
   timestamp: string;
+  is_critical?: boolean;
+  critical_alert?: string | null;
   findings: Finding[];
-  differentials: string[];
+  differentials: (string | Differential)[];
+  clinical_rationale?: string;
   urgency: 'critical' | 'moderate' | 'low';
   auroc: number;
+  prognosis?: Prognosis;
   treatment_plan?: TreatmentPlan;
+  report_summary?: string;
 }
 
 const IndexProtected = () => {
@@ -146,18 +182,30 @@ const IndexProtected = () => {
         symptoms: '',
         medicalHistory: '',
         currentMedications: '',
+        smokingStatus: '',
+        comorbidities: [],
+        recentLabResults: '',
+        allergies: '',
+        familyHistory: '',
       });
 
+      // Parse treatment plan from stored data
+      const storedTreatmentPlan = data.treatment_plan as any;
+      
       setAnalysisResult({
         body_region: data.body_part || 'Unknown Region',
         region_confidence: data.confidence_score || 0,
         model_version: data.model_agreement || 'AI Analysis',
         timestamp: data.created_at,
         findings: data.findings as unknown as Finding[],
-        differentials: data.differential_diagnosis as unknown as string[],
+        differentials: data.differential_diagnosis as unknown as (string | Differential)[],
         urgency: data.urgency_level as 'critical' | 'moderate' | 'low',
         auroc: 0.95,
-        treatment_plan: data.treatment_plan as unknown as TreatmentPlan,
+        treatment_plan: storedTreatmentPlan as TreatmentPlan,
+        clinical_rationale: storedTreatmentPlan?.clinical_rationale,
+        prognosis: storedTreatmentPlan?.prognosis,
+        report_summary: storedTreatmentPlan?.report_summary,
+        is_critical: data.urgency_level === 'critical',
       });
 
       setSelectedImage(data.image_url);

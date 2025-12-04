@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { GraduationCap, Save, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import type { AnalysisResult, Finding } from '@/pages/Index';
+import type { AnalysisResult, Finding } from '@/pages/IndexProtected';
 
 interface TrainingDataSubmissionProps {
   result: AnalysisResult;
