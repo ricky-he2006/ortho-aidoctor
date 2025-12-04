@@ -159,16 +159,15 @@ Be precise and specific. Look at the anatomical structures visible in the image.
     const detectionData = await detectionResponse.json();
     const detectedBodyPart = detectionData.choices[0]?.message?.content?.trim().toLowerCase() || 'other';
     
-    // Use detected body part or fallback to 'other'
     const bodyPart = detectedBodyPart;
     const agent = SPECIALIZED_AGENTS[bodyPart as keyof typeof SPECIALIZED_AGENTS] || SPECIALIZED_AGENTS.other;
 
     console.log(`Step 2: Using ${agent.name} for ${bodyPart} X-ray analysis...`, patientInfo ? 'with patient info' : 'without patient info');
 
-    // Build patient context for AI
+    // Build comprehensive patient context
     const patientContext = patientInfo ? `
 
-PATIENT INFORMATION:
+PATIENT CLINICAL DATA:
 - Name: ${patientInfo.firstName} ${patientInfo.initial}.
 - Age: ${patientInfo.age} years old
 - Gender: ${patientInfo.gender}
@@ -176,8 +175,18 @@ PATIENT INFORMATION:
 - Current Symptoms: ${patientInfo.symptoms || 'Not provided'}
 - Medical History: ${patientInfo.medicalHistory || 'Not provided'}
 - Current Medications: ${patientInfo.currentMedications || 'Not provided'}
+- Smoking Status: ${patientInfo.smokingStatus || 'Not provided'}${patientInfo.packYears ? ` (${patientInfo.packYears} pack-years)` : ''}
+- Comorbidities: ${patientInfo.comorbidities?.length > 0 ? patientInfo.comorbidities.join(', ') : 'None reported'}
+- Known Allergies: ${patientInfo.allergies || 'None reported'}
+- Family History: ${patientInfo.familyHistory || 'Not provided'}
+- Recent Lab Results: ${patientInfo.recentLabResults || 'Not provided'}
 
-Please provide a personalized treatment plan considering this patient's specific situation.` : '';
+Consider all clinical data when:
+1. Assessing risk factors (e.g., smoking + lung nodule = higher malignancy risk)
+2. Generating differential diagnoses (weight comorbidities)
+3. Recommending medications (check allergies and drug interactions)
+4. Predicting prognosis (consider age, comorbidities)
+5. Optimizing drug dosing (consider renal/hepatic function if known)` : '';
 
     const systemPrompt = `You are ${agent.name}, an AI assistant with specialized expertise in analyzing ${bodyPart} X-rays.
 
@@ -187,64 +196,98 @@ ${agent.expertise}
 KEY ANATOMICAL FOCUS AREAS:
 ${agent.focus}
 
-Your task is to:
-1. Identify the body region shown in the X-ray (should be ${bodyPart})
-2. Detect any pathologies or abnormalities specific to this region
-3. Assess severity and urgency
-4. Provide differential diagnoses relevant to ${bodyPart} pathology
-5. ${patientInfo ? 'Generate a personalized treatment plan based on patient information' : 'Provide general treatment recommendations'}
+Your comprehensive task is to:
+1. DETECT & SEGMENT: Identify abnormalities and precisely locate them on the image (x,y coordinates 0-1)
+2. CLASSIFY: Determine the nature of each finding (benign vs suspicious)
+3. QUANTIFY: Provide measurements where applicable (size in cm, angles in degrees)
+4. DIAGNOSE: Generate ranked differential diagnoses with probability scores
+5. EXPLAIN: Provide clinical reasoning for each conclusion
+6. PREDICT: Estimate prognosis and treatment response
+7. TREAT: Generate personalized evidence-based treatment recommendations
+8. TRIAGE: Flag critical findings requiring immediate attention
 
 Return a structured JSON response with this exact format:
 {
   "body_region": "string (e.g., 'Chest', 'Hand', 'Spine')",
   "region_confidence": number (0-1),
-  "model_version": "string",
-  "specialist_agent": "${agent.name}",
+  "is_critical": boolean (true if requires immediate attention),
+  "critical_alert": "string or null (urgent message if critical)",
   "findings": [
     {
       "name": "string (pathology name)",
       "confidence": number (0-1),
       "severity": "critical|moderate|mild|none",
-      "region": {"x": number, "y": number, "w": number, "h": number},
-      "description": "string (detailed clinical description)"
+      "classification": "benign|suspicious|malignant|indeterminate",
+      "region": {"x": number (0-1), "y": number (0-1), "w": number, "h": number},
+      "description": "string (detailed clinical description)",
+      "measurements": {
+        "size_cm": number or null,
+        "volume_cc": number or null,
+        "angle_degrees": number or null,
+        "other": "string or null"
+      },
+      "clinical_significance": "string explaining why this matters"
     }
   ],
-  "differentials": ["string array of 3-5 differential diagnoses specific to ${bodyPart}"],
+  "differentials": [
+    {
+      "diagnosis": "string",
+      "probability": number (0-1),
+      "supporting_evidence": ["string array of findings supporting this"],
+      "against_evidence": ["string array of findings against this"]
+    }
+  ],
+  "clinical_rationale": "string (2-3 paragraph explanation of the diagnostic reasoning process, citing specific image findings and patient data)",
   "urgency": "critical|moderate|low",
-  "auroc": number (0-1, estimated model accuracy),
+  "prognosis": {
+    "overall_outlook": "good|fair|guarded|poor",
+    "expected_recovery": "string describing timeline and expectations",
+    "risk_factors": ["string array of factors affecting outcome"],
+    "success_probability": number (0-1, estimated treatment success rate)
+  },
   "treatment_plan": {
     "immediate_actions": ["string array of immediate steps"],
     "recommended_tests": ["string array of additional tests specific to ${bodyPart}"],
-    "medication_suggestions": ["string array of medication recommendations"],
+    "medication_suggestions": [
+      {
+        "drug": "string",
+        "dose": "string",
+        "frequency": "string",
+        "duration": "string",
+        "rationale": "string"
+      }
+    ],
     "lifestyle_recommendations": ["string array of lifestyle changes"],
     "follow_up": "string describing follow-up schedule",
-    "specialist_referral": "string describing if specialist referral needed"
-  }
+    "specialist_referral": "string describing if specialist referral needed",
+    "monitoring_parameters": ["string array of things to monitor"]
+  },
+  "report_summary": "string (2-3 sentence professional radiology report summary suitable for medical records)"
 }
 
-Important:
+IMPORTANT GUIDELINES:
 - Use your specialized knowledge of ${bodyPart} anatomy and pathology
-- Be precise and medically accurate
-- Consider all visible abnormalities specific to this region
-- Provide confidence scores
-- Include anatomical locations
-- Use proper medical terminology
-- For treatment plans, provide specific actionable recommendations
-- Consider patient age, symptoms, and medical history if provided${patientContext}`;
+- Be precise and medically accurate with proper terminology
+- Provide quantitative measurements whenever visible
+- Weight patient risk factors in diagnosis (smoking, age, comorbidities)
+- Check for drug allergies before recommending medications
+- Consider drug interactions with current medications
+- Provide evidence-based recommendations citing medical guidelines
+- Flag critical findings prominently for immediate attention${patientContext}`;
 
     const tools = [
       {
         type: 'function',
         function: {
           name: 'xray_analysis',
-          description: `Complete ${bodyPart} X-ray analysis with findings`,
+          description: `Complete ${bodyPart} X-ray analysis with comprehensive clinical assessment`,
           parameters: {
             type: 'object',
             properties: {
               body_region: { type: 'string' },
               region_confidence: { type: 'number' },
-              model_version: { type: 'string' },
-              specialist_agent: { type: 'string' },
+              is_critical: { type: 'boolean' },
+              critical_alert: { type: 'string', nullable: true },
               findings: {
                 type: 'array',
                 items: {
@@ -253,6 +296,7 @@ Important:
                     name: { type: 'string' },
                     confidence: { type: 'number' },
                     severity: { type: 'string', enum: ['critical', 'moderate', 'mild', 'none'] },
+                    classification: { type: 'string', enum: ['benign', 'suspicious', 'malignant', 'indeterminate'] },
                     region: {
                       type: 'object',
                       properties: {
@@ -263,31 +307,73 @@ Important:
                       },
                       required: ['x', 'y', 'w', 'h']
                     },
-                    description: { type: 'string' }
+                    description: { type: 'string' },
+                    measurements: {
+                      type: 'object',
+                      properties: {
+                        size_cm: { type: 'number', nullable: true },
+                        volume_cc: { type: 'number', nullable: true },
+                        angle_degrees: { type: 'number', nullable: true },
+                        other: { type: 'string', nullable: true }
+                      }
+                    },
+                    clinical_significance: { type: 'string' }
                   },
                   required: ['name', 'confidence', 'severity', 'region', 'description']
                 }
               },
               differentials: {
                 type: 'array',
-                items: { type: 'string' }
+                items: {
+                  type: 'object',
+                  properties: {
+                    diagnosis: { type: 'string' },
+                    probability: { type: 'number' },
+                    supporting_evidence: { type: 'array', items: { type: 'string' } },
+                    against_evidence: { type: 'array', items: { type: 'string' } }
+                  },
+                  required: ['diagnosis', 'probability']
+                }
               },
+              clinical_rationale: { type: 'string' },
               urgency: { type: 'string', enum: ['critical', 'moderate', 'low'] },
-              auroc: { type: 'number' },
+              prognosis: {
+                type: 'object',
+                properties: {
+                  overall_outlook: { type: 'string', enum: ['good', 'fair', 'guarded', 'poor'] },
+                  expected_recovery: { type: 'string' },
+                  risk_factors: { type: 'array', items: { type: 'string' } },
+                  success_probability: { type: 'number' }
+                }
+              },
               treatment_plan: {
                 type: 'object',
                 properties: {
                   immediate_actions: { type: 'array', items: { type: 'string' } },
                   recommended_tests: { type: 'array', items: { type: 'string' } },
-                  medication_suggestions: { type: 'array', items: { type: 'string' } },
+                  medication_suggestions: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        drug: { type: 'string' },
+                        dose: { type: 'string' },
+                        frequency: { type: 'string' },
+                        duration: { type: 'string' },
+                        rationale: { type: 'string' }
+                      }
+                    }
+                  },
                   lifestyle_recommendations: { type: 'array', items: { type: 'string' } },
                   follow_up: { type: 'string' },
-                  specialist_referral: { type: 'string' }
+                  specialist_referral: { type: 'string' },
+                  monitoring_parameters: { type: 'array', items: { type: 'string' } }
                 },
                 required: ['immediate_actions', 'recommended_tests', 'medication_suggestions', 'lifestyle_recommendations', 'follow_up', 'specialist_referral']
-              }
+              },
+              report_summary: { type: 'string' }
             },
-            required: ['body_region', 'region_confidence', 'model_version', 'findings', 'differentials', 'urgency', 'auroc', 'treatment_plan']
+            required: ['body_region', 'region_confidence', 'is_critical', 'findings', 'differentials', 'urgency', 'treatment_plan', 'clinical_rationale']
           }
         }
       }
@@ -321,7 +407,7 @@ Important:
               content: [
                 {
                   type: 'text',
-                  text: 'Please analyze this X-ray image and provide a comprehensive medical assessment.'
+                  text: 'Please analyze this X-ray image and provide a comprehensive medical assessment with quantitative metrics, clinical reasoning, and personalized treatment recommendations.'
                 },
                 {
                   type: 'image_url',
@@ -372,17 +458,27 @@ Important:
 
     // Combine results intelligently
     const findingsMap = new Map();
-    const differentialsSet = new Set();
+    const differentialsMap = new Map();
     const treatmentActions = new Set();
     const treatmentTests = new Set();
-    const treatmentMeds = new Set();
+    const treatmentMeds: any[] = [];
     const treatmentLifestyle = new Set();
+    const monitoringParams = new Set();
     let maxUrgency = 'low';
+    let isCritical = false;
+    let criticalAlert = null;
     let totalConfidence = 0;
-    let totalAuroc = 0;
+    let clinicalRationales: string[] = [];
+    let reportSummaries: string[] = [];
 
     validResults.forEach(result => {
-      // Merge findings
+      // Track critical status
+      if (result.is_critical) {
+        isCritical = true;
+        if (result.critical_alert) criticalAlert = result.critical_alert;
+      }
+
+      // Merge findings with enhanced data
       result.findings.forEach((finding: any) => {
         const key = finding.name.toLowerCase();
         if (!findingsMap.has(key)) {
@@ -394,17 +490,69 @@ Important:
           if (finding.severity === 'critical' || (finding.severity === 'moderate' && existing.severity !== 'critical')) {
             existing.severity = finding.severity;
           }
+          // Merge measurements if available
+          if (finding.measurements) {
+            existing.measurements = { ...existing.measurements, ...finding.measurements };
+          }
         }
       });
 
-      // Merge differentials
-      result.differentials.forEach((d: string) => differentialsSet.add(d));
+      // Merge differentials with probability weighting
+      if (result.differentials) {
+        result.differentials.forEach((d: any) => {
+          const key = d.diagnosis?.toLowerCase() || d;
+          if (typeof d === 'string') {
+            if (!differentialsMap.has(key)) {
+              differentialsMap.set(key, { diagnosis: d, probability: 0.5, sources: 1 });
+            } else {
+              differentialsMap.get(key).sources++;
+            }
+          } else {
+            if (!differentialsMap.has(key)) {
+              differentialsMap.set(key, { ...d, sources: 1 });
+            } else {
+              const existing = differentialsMap.get(key);
+              existing.probability = Math.max(existing.probability, d.probability || 0.5);
+              existing.sources++;
+              if (d.supporting_evidence) {
+                existing.supporting_evidence = [...new Set([...(existing.supporting_evidence || []), ...d.supporting_evidence])];
+              }
+            }
+          }
+        });
+      }
+
+      // Collect clinical rationales
+      if (result.clinical_rationale) {
+        clinicalRationales.push(result.clinical_rationale);
+      }
+
+      // Collect report summaries
+      if (result.report_summary) {
+        reportSummaries.push(result.report_summary);
+      }
 
       // Merge treatment plans
-      result.treatment_plan.immediate_actions.forEach((a: string) => treatmentActions.add(a));
-      result.treatment_plan.recommended_tests.forEach((t: string) => treatmentTests.add(t));
-      result.treatment_plan.medication_suggestions.forEach((m: string) => treatmentMeds.add(m));
-      result.treatment_plan.lifestyle_recommendations.forEach((l: string) => treatmentLifestyle.add(l));
+      if (result.treatment_plan) {
+        result.treatment_plan.immediate_actions?.forEach((a: string) => treatmentActions.add(a));
+        result.treatment_plan.recommended_tests?.forEach((t: string) => treatmentTests.add(t));
+        
+        // Merge medications with full details
+        if (result.treatment_plan.medication_suggestions) {
+          result.treatment_plan.medication_suggestions.forEach((med: any) => {
+            if (typeof med === 'string') {
+              if (!treatmentMeds.find(m => m.drug?.toLowerCase() === med.toLowerCase())) {
+                treatmentMeds.push({ drug: med, dose: '', frequency: '', duration: '', rationale: '' });
+              }
+            } else if (!treatmentMeds.find(m => m.drug?.toLowerCase() === med.drug?.toLowerCase())) {
+              treatmentMeds.push(med);
+            }
+          });
+        }
+        
+        result.treatment_plan.lifestyle_recommendations?.forEach((l: string) => treatmentLifestyle.add(l));
+        result.treatment_plan.monitoring_parameters?.forEach((p: string) => monitoringParams.add(p));
+      }
 
       // Track urgency
       if (result.urgency === 'critical' || (result.urgency === 'moderate' && maxUrgency !== 'critical')) {
@@ -412,14 +560,26 @@ Important:
       }
 
       totalConfidence += result.region_confidence;
-      totalAuroc += result.auroc;
     });
+
+    // Sort differentials by probability
+    const sortedDifferentials = Array.from(differentialsMap.values())
+      .sort((a, b) => (b.probability || 0) - (a.probability || 0))
+      .slice(0, 5);
+
+    // Get best prognosis data
+    const bestPrognosis = validResults.find(r => r.prognosis)?.prognosis || {
+      overall_outlook: 'fair',
+      expected_recovery: 'Recovery timeline depends on treatment adherence and follow-up.',
+      risk_factors: [],
+      success_probability: 0.75
+    };
 
     const combinedAnalysis = {
       body_region: validResults[0].body_region,
       region_confidence: totalConfidence / validResults.length,
-      model_version: `Multi-Model-Consensus (${validResults.map(r => r.model_version).join(', ')})`,
-      specialist_agent: agent.name,
+      is_critical: isCritical,
+      critical_alert: criticalAlert,
       findings: Array.from(findingsMap.values()).map(f => {
         const { sources, ...finding } = f;
         return {
@@ -427,17 +587,20 @@ Important:
           description: `${finding.description} [Confirmed by ${sources}/${validResults.length} models]`
         };
       }),
-      differentials: Array.from(differentialsSet),
+      differentials: sortedDifferentials,
+      clinical_rationale: clinicalRationales[0] || 'Analysis based on multi-model consensus of imaging findings.',
       urgency: maxUrgency,
-      auroc: totalAuroc / validResults.length,
+      prognosis: bestPrognosis,
       treatment_plan: {
         immediate_actions: Array.from(treatmentActions),
         recommended_tests: Array.from(treatmentTests),
-        medication_suggestions: Array.from(treatmentMeds),
+        medication_suggestions: treatmentMeds,
         lifestyle_recommendations: Array.from(treatmentLifestyle),
-        follow_up: validResults[0].treatment_plan.follow_up,
-        specialist_referral: validResults[0].treatment_plan.specialist_referral
+        follow_up: validResults[0].treatment_plan?.follow_up || 'Follow up as clinically indicated.',
+        specialist_referral: validResults[0].treatment_plan?.specialist_referral || 'Consult specialist if symptoms persist.',
+        monitoring_parameters: Array.from(monitoringParams)
       },
+      report_summary: reportSummaries[0] || `${validResults[0].body_region} X-ray analysis completed with ${Array.from(findingsMap.values()).length} findings identified.`,
       timestamp: new Date().toISOString(),
       models_used: validResults.length
     };

@@ -4,7 +4,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { User, Calendar, Activity, FileText, Upload, Loader2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { User, Calendar, Activity, FileText, Upload, Loader2, Cigarette, HeartPulse, FlaskConical } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -13,15 +14,35 @@ export interface PatientInfo {
   initial: string;
   age: string;
   gender: string;
-  bodyPart?: string; // Optional - AI will detect this
+  bodyPart?: string;
   symptoms: string;
   medicalHistory: string;
   currentMedications: string;
+  // New fields for enhanced clinical integration
+  smokingStatus: 'never' | 'former' | 'current' | '';
+  packYears?: string;
+  comorbidities: string[];
+  recentLabResults: string;
+  allergies: string;
+  familyHistory: string;
 }
 
 interface PatientInfoFormProps {
   onSubmit: (info: PatientInfo) => void;
 }
+
+const COMORBIDITY_OPTIONS = [
+  'Diabetes',
+  'Hypertension',
+  'COPD',
+  'Asthma',
+  'Heart Disease',
+  'Cancer',
+  'Kidney Disease',
+  'Liver Disease',
+  'Obesity',
+  'Immunocompromised',
+];
 
 const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
   const { toast } = useToast();
@@ -35,11 +56,26 @@ const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
     symptoms: '',
     medicalHistory: '',
     currentMedications: '',
+    smokingStatus: '',
+    packYears: '',
+    comorbidities: [],
+    recentLabResults: '',
+    allergies: '',
+    familyHistory: '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
+  };
+
+  const handleComorbidityToggle = (comorbidity: string) => {
+    setFormData(prev => ({
+      ...prev,
+      comorbidities: prev.comorbidities.includes(comorbidity)
+        ? prev.comorbidities.filter(c => c !== comorbidity)
+        : [...prev.comorbidities, comorbidity]
+    }));
   };
 
   const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -71,7 +107,8 @@ const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
             const firstName = nameParts[0] || '';
             const initial = nameParts.length > 1 ? nameParts[nameParts.length - 1].charAt(0).toUpperCase() : '';
             
-            setFormData({
+            setFormData(prev => ({
+              ...prev,
               firstName,
               initial,
               age: data.patientInfo.age?.toString() || '',
@@ -79,7 +116,7 @@ const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
               symptoms: data.patientInfo.symptoms || '',
               medicalHistory: data.patientInfo.medicalHistory || '',
               currentMedications: data.patientInfo.currentMedications || '',
-            });
+            }));
             toast({
               title: "Document processed",
               description: "Patient information extracted successfully. Please review and edit as needed.",
@@ -117,7 +154,7 @@ const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
         <div>
           <h2 className="text-2xl font-bold text-foreground">Patient Information</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Provide details for personalized treatment recommendations
+            Complete clinical data enables personalized AI diagnosis and treatment
           </p>
         </div>
       </div>
@@ -167,7 +204,8 @@ const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Basic Info */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="firstName" className="flex items-center gap-2">
@@ -235,6 +273,62 @@ const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
           </select>
         </div>
 
+        {/* Smoking Status */}
+        <div className="p-4 rounded-lg border-2 border-border/50 bg-muted/20">
+          <Label className="flex items-center gap-2 mb-3">
+            <Cigarette className="w-4 h-4" />
+            Smoking Status
+          </Label>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {(['never', 'former', 'current'] as const).map((status) => (
+              <Button
+                key={status}
+                type="button"
+                variant={formData.smokingStatus === status ? 'default' : 'outline'}
+                className="capitalize"
+                onClick={() => setFormData({ ...formData, smokingStatus: status })}
+              >
+                {status}
+              </Button>
+            ))}
+          </div>
+          {(formData.smokingStatus === 'current' || formData.smokingStatus === 'former') && (
+            <div className="mt-3">
+              <Label htmlFor="packYears" className="text-sm">Pack Years (packs/day × years)</Label>
+              <Input
+                id="packYears"
+                type="number"
+                placeholder="e.g., 20"
+                value={formData.packYears}
+                onChange={(e) => setFormData({ ...formData, packYears: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Comorbidities */}
+        <div className="p-4 rounded-lg border-2 border-border/50 bg-muted/20">
+          <Label className="flex items-center gap-2 mb-3">
+            <HeartPulse className="w-4 h-4" />
+            Comorbidities (Select all that apply)
+          </Label>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            {COMORBIDITY_OPTIONS.map((comorbidity) => (
+              <div key={comorbidity} className="flex items-center space-x-2">
+                <Checkbox
+                  id={comorbidity}
+                  checked={formData.comorbidities.includes(comorbidity)}
+                  onCheckedChange={() => handleComorbidityToggle(comorbidity)}
+                />
+                <Label htmlFor={comorbidity} className="text-sm cursor-pointer">
+                  {comorbidity}
+                </Label>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="symptoms" className="flex items-center gap-2">
             <FileText className="w-4 h-4" />
@@ -263,16 +357,61 @@ const PatientInfoForm = ({ onSubmit }: PatientInfoFormProps) => {
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="currentMedications" className="flex items-center gap-2">
-            <FileText className="w-4 h-4" />
-            Current Medications
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="currentMedications" className="flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              Current Medications
+            </Label>
+            <Textarea
+              id="currentMedications"
+              placeholder="List current medications (e.g., aspirin 100mg daily...)"
+              value={formData.currentMedications}
+              onChange={(e) => setFormData({ ...formData, currentMedications: e.target.value })}
+              rows={2}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="allergies" className="flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              Known Allergies
+            </Label>
+            <Textarea
+              id="allergies"
+              placeholder="Drug or other allergies (e.g., Penicillin, contrast dye...)"
+              value={formData.allergies}
+              onChange={(e) => setFormData({ ...formData, allergies: e.target.value })}
+              rows={2}
+            />
+          </div>
+        </div>
+
+        {/* Lab Results */}
+        <div className="p-4 rounded-lg border-2 border-border/50 bg-muted/20">
+          <Label htmlFor="recentLabResults" className="flex items-center gap-2 mb-2">
+            <FlaskConical className="w-4 h-4" />
+            Recent Lab Results (if available)
           </Label>
           <Textarea
-            id="currentMedications"
-            placeholder="List current medications (e.g., aspirin 100mg daily...)"
-            value={formData.currentMedications}
-            onChange={(e) => setFormData({ ...formData, currentMedications: e.target.value })}
+            id="recentLabResults"
+            placeholder="Paste relevant lab values (e.g., WBC: 12,000, CRP: 45, D-dimer: elevated...)"
+            value={formData.recentLabResults}
+            onChange={(e) => setFormData({ ...formData, recentLabResults: e.target.value })}
+            rows={3}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="familyHistory" className="flex items-center gap-2">
+            <FileText className="w-4 h-4" />
+            Family History
+          </Label>
+          <Textarea
+            id="familyHistory"
+            placeholder="Relevant family medical history (e.g., lung cancer in father, heart disease...)"
+            value={formData.familyHistory}
+            onChange={(e) => setFormData({ ...formData, familyHistory: e.target.value })}
             rows={2}
           />
         </div>
