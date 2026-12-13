@@ -20,6 +20,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -35,8 +36,8 @@ export type Database = {
       training_data: {
         Row: {
           body_part: string
-          correct_diagnosis: Json
-          correct_findings: Json
+          correct_diagnosis: NonNullable<Json>
+          correct_findings: NonNullable<Json>
           created_at: string
           doctor_id: string
           id: string
@@ -44,10 +45,11 @@ export type Database = {
           notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body_part: string
-          correct_diagnosis: Json
-          correct_findings: Json
+          correct_diagnosis: NonNullable<Json>
+          correct_findings: NonNullable<Json>
           created_at?: string
           doctor_id: string
           id?: string
@@ -57,8 +59,8 @@ export type Database = {
         }
         Update: {
           body_part?: string
-          correct_diagnosis?: Json
-          correct_findings?: Json
+          correct_diagnosis?: NonNullable<Json>
+          correct_findings?: NonNullable<Json>
           created_at?: string
           doctor_id?: string
           id?: string
@@ -76,6 +78,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -97,9 +100,9 @@ export type Database = {
           body_part: string | null
           confidence_score: number | null
           created_at: string
-          differential_diagnosis: Json
+          differential_diagnosis: NonNullable<Json>
           doctor_id: string
-          findings: Json
+          findings: NonNullable<Json>
           id: string
           image_url: string
           model_agreement: string | null
@@ -107,16 +110,17 @@ export type Database = {
           patient_first_name: string
           patient_gender: string | null
           patient_initial: string
-          treatment_plan: Json
+          treatment_plan: NonNullable<Json>
           urgency_level: string | null
         }
+        ComputedFields: never
         Insert: {
           body_part?: string | null
           confidence_score?: number | null
           created_at?: string
-          differential_diagnosis: Json
+          differential_diagnosis: NonNullable<Json>
           doctor_id: string
-          findings: Json
+          findings: NonNullable<Json>
           id?: string
           image_url: string
           model_agreement?: string | null
@@ -124,16 +128,16 @@ export type Database = {
           patient_first_name: string
           patient_gender?: string | null
           patient_initial: string
-          treatment_plan: Json
+          treatment_plan: NonNullable<Json>
           urgency_level?: string | null
         }
         Update: {
           body_part?: string | null
           confidence_score?: number | null
           created_at?: string
-          differential_diagnosis?: Json
+          differential_diagnosis?: NonNullable<Json>
           doctor_id?: string
-          findings?: Json
+          findings?: NonNullable<Json>
           id?: string
           image_url?: string
           model_agreement?: string | null
@@ -141,7 +145,7 @@ export type Database = {
           patient_first_name?: string
           patient_gender?: string | null
           patient_initial?: string
-          treatment_plan?: Json
+          treatment_plan?: NonNullable<Json>
           urgency_level?: string | null
         }
         Relationships: []
@@ -170,12 +174,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -199,11 +203,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -224,11 +228,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -249,11 +253,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -266,11 +270,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
